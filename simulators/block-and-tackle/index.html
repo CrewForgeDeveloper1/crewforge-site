@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en-CA"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Block and tackle simulator · CrewForge</title>
+<!-- BUILT FILE: edit simulators/block-and-tackle/src/ and run .venv/bin/python simulators/block-and-tackle/build.py -->
+<style>
+:root{--bg:#1F1D1A;--panel:#2a2723;--panel2:#33302b;--line:#4a4640;--text:#F5F5F4;--muted:#b9b4ab;--accent:#F08A2B;
+  --ok:#3ddc84;--warn:#F2C230;--bad:#ff5a4f;--p:#59b7ff;--fr:#b48af0}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font:16px/1.4 -apple-system,"Segoe UI",Inter,Roboto,sans-serif;overflow:hidden}
+.app{display:grid;grid-template-rows:auto auto 1fr;height:100vh}
+.bar{display:flex;align-items:center;gap:14px;padding:10px 18px;background:#171512;border-bottom:1px solid var(--line)}
+.title{flex:1;min-width:0}.kick{color:var(--accent);font-size:12px;letter-spacing:.14em;font-weight:800}
+.h{font-size:20px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logo{height:30px}
+.what{margin:12px 18px 0;padding:10px 16px;background:var(--panel);border-left:4px solid var(--accent);border-radius:8px;font-size:15px}
+.what b{color:var(--accent);font-size:12px;letter-spacing:.12em}
+.main{display:grid;grid-template-columns:1fr 380px;gap:14px;padding:12px 18px 16px;min-height:0}
+.stage{background:#24211d;border:1px solid var(--line);border-radius:12px;position:relative;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.stage svg{flex:1;width:100%;min-height:0;display:block;touch-action:none}
+#co{position:absolute;inset:0;pointer-events:none;z-index:5}
+.co-ring{position:absolute;border:3px solid var(--accent);border-radius:12px;box-shadow:0 0 0 4px rgba(240,138,43,.18)}
+.co-label{position:absolute;background:var(--accent);color:#1F1D1A;font-weight:800;font-size:22px;padding:8px 14px;border-radius:10px;max-width:460px;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+.fbar{padding:8px 16px;border-top:1px solid var(--line);font-weight:800;font-size:20px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.capture .fbar{font-size:26px;padding:10px 20px}
+.read{display:flex;gap:10px;padding:10px 12px;border-top:1px solid var(--line)}
+.ro{flex:1;background:var(--panel);border-radius:8px;padding:8px 10px;min-width:0}
+.ro small{display:block;color:var(--muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ro span{font-size:22px;font-weight:800;white-space:nowrap}
+.side{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card>b{color:var(--muted);font-size:12px;letter-spacing:.12em;display:block;margin-bottom:8px}
+.ctl{margin:10px 0}.ctl label{display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px}
+.ctl label b{color:var(--accent)}
+.row{display:flex;gap:8px;align-items:center}
+.btn,.seg button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;
+  font-weight:700;font-size:15px;min-height:44px;cursor:pointer}
+.btn:disabled,.seg button:disabled{opacity:.4;cursor:default}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;min-width:0;font-size:14px}
+.seg button.on{background:var(--accent);color:#1F1D1A;border-color:var(--accent)}
+input[type=range]{flex:1;accent-color:var(--accent);height:30px}
+.locked{opacity:.38;pointer-events:none}
+.status{font-weight:800;padding:10px 12px;border-radius:10px;border:2px solid var(--line);font-size:14px}
+body.capture .bar,body.capture .what,body.capture .side{display:none}
+body.capture .app{grid-template-rows:1fr}
+body.capture .main{grid-template-columns:1fr;padding:12px 24px}
+body.capture .ro span{font-size:30px}body.capture .ro small{font-size:14px}
+@media (max-width:900px){
+  html,body{overflow:visible;overflow-x:hidden;height:auto}.app{height:auto;min-height:100vh}.stage,.side{min-width:0}.h{white-space:normal;font-size:18px}.main{grid-template-columns:minmax(0,1fr)}
+  .bar{padding:8px 10px}.what{margin:8px 10px 0;font-size:14px}
+  .main{grid-template-columns:1fr;padding:8px 10px}
+  .stage svg{height:62vh;flex:none}.fbar{white-space:normal;font-size:16px}
+  .read{flex-wrap:wrap}.ro{flex:1 1 30%}.ro span{font-size:17px}
+}
+</style></head><body>
+<div class="app">
+  <div class="bar">
+    <div class="title"><div class="kick">CREWFORGE · RIGGING SIMULATOR</div><div class="h">Block and tackle: mechanical advantage</div></div>
+  </div>
+  <div class="what" id="what"><b>WHAT YOU'RE LOOKING AT</b><br>
+    A wire rope block and tackle hung from a beam clamp on a W12 beam, lifting a steel test weight off its cribbing.
+    Reeve more parts of line, pick the friction, then drag the hand line down (or use the Pull slider) and watch the pull,
+    the lead line travel and the load on the anchor.</div>
+  <div class="main">
+    <div class="stage" id="stage">
+      <svg id="scene" viewBox="0 0 1600 880" data-phone-viewbox="250 0 760 880" role="img" aria-label="block and tackle"></svg>
+      <div id="co"></div>
+      <div class="fbar" id="formula"></div>
+      <div class="read">
+        <div class="ro"><small>Parts of line (n)</small><span id="ro-n" style="color:var(--accent)"></span></div>
+        <div class="ro"><small>Pull on the lead (P)</small><span id="ro-p" style="color:var(--p)"></span></div>
+        <div class="ro"><small>Lead travel / rise</small><span id="ro-dist"></span></div>
+        <div class="ro"><small>Efficiency</small><span id="ro-eff"></span></div>
+        <div class="ro"><small>Anchor load</small><span id="ro-anchor"></span></div>
+      </div>
+    </div>
+    <div class="side" id="panel">
+      <div class="card"><b>REEVE THE BLOCKS</b>
+        <div class="ctl" id="w-parts"><label>Parts of line <b id="v-parts"></b></label>
+          <div class="row"><button class="btn" id="c-parts-dn" aria-label="one less part">− Unreeve</button><button class="btn" id="c-parts" aria-label="one more part" style="flex:1">+ Reeve one more sheave</button></div></div>
+        <div class="ctl"><label>Lead line leaves the</label>
+          <div class="seg" id="c-lead"><button data-v="fixed">Top (fixed) block</button><button data-v="moving">Bottom (moving) block</button></div></div>
+      </div>
+      <div class="card"><b>LOAD AND FRICTION</b>
+        <div class="ctl"><label>Load <b id="v-load"></b></label><div class="row"><input type="range" id="c-load" min="500" max="40000" step="100"></div></div>
+        <div class="ctl"><label>Sheave friction</label>
+          <div class="seg" id="c-friction"><button data-v="ideal">None</button><button data-v="rule10">10 % rule</button><button data-v="bronze">Bronze</button><button data-v="roller">Anti-friction</button></div></div>
+        <div class="ctl"><label>Anchor (beam clamp) rated <b id="v-anchor"></b></label>
+          <div class="seg" id="c-anchorWll"><button data-v="2000">1 t</button><button data-v="4000">2 t</button><button data-v="6000">3 t</button><button data-v="10000">5 t</button></div></div>
+      </div>
+      <div class="card"><b>PULL THE LEAD LINE</b>
+        <div class="ctl"><label>Lead line pulled <b id="v-haul"></b></label><div class="row"><input type="range" id="c-haul" min="0" max="1" step="0.001"></div></div>
+        <div class="row"><div class="seg" id="c-units" style="flex:1"><button data-v="imp">lb · ft</button><button data-v="met">kg · m</button></div>
+          <button class="btn" id="c-reset">↺ Reset</button></div>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+</div>
+<script>/* CrewForge shared steel drawings: rolled I-beams (W and S shapes) and the screw-adjusted lifting beam clamp.
+ * One drawing for every family that hangs a hoist from a beam (hoisting, block-and-tackle), so the beam and clamp
+ * look the same everywhere (instructor 2026-11-14: "the i beam is too thin and the beam clamp looks nothing like a real
+ * one"). Style: docs/concepts/hitches/STYLE.md (painted / mill steel, outline darker than the fill, light from the
+ * top-left, one gradient + one highlight). Every function returns an SVG string; sizes in px, k = px per inch.
+ *
+ * Shapes (drawing proportions only; nothing on screen is computed from them): AISC Steel Construction Manual
+ * shape tables, nominal d, bf, tf, tw. W shapes have parallel flange faces; S shapes (American standard beams) have
+ * inner flange faces sloped 2 in 12 (16.67 %), tf the average thickness. Fillet radius drawn about 1.1 x tw.
+ *
+ * Beam clamp: the common screw-adjusted plate clamp (Harrington UBC style): two jaws, each a pair of side plates,
+ * hook over the bottom flange tips (lip on the top face of the flange, the lower jaw under it); one threaded
+ * spindle through both jaws (opposite threads) with a T-handle closes them on the flange; the lifting eye (clevis and pin)
+ * hangs from a centre block on the spindle, under the web. Capacity plate on a jaw, flange range stamped on the spindle.
+ */
+(function () {
+'use strict';
+const f = v => (Math.round(v * 10) / 10).toString();
+const P = pts => 'M' + pts.map(p => f(p[0]) + ' ' + f(p[1])).join(' L') + 'Z';
+const SHAPES = [   // name, d, bf, tf, tw (in), S = sloped flanges
+  ['S3x5.7', 3, 2.33, .26, .17, 1], ['S4x7.7', 4, 2.663, .293, .193, 1], ['S5x10', 5, 3.004, .326, .214, 1],
+  ['S6x12.5', 6, 3.332, .359, .232, 1], ['S8x18.4', 8, 4.001, .425, .271, 1], ['S10x25.4', 10, 4.661, .491, .311, 1],
+  ['S12x31.8', 12, 5, .544, .35, 1], ['W6x25', 6.38, 6.08, .455, .32, 0], ['W8x24', 7.93, 6.495, .4, .245, 0], ['W12x26', 12.2, 6.49, .38, .23, 0], ['W8x31', 8, 7.995, .435, .285, 0], ['W10x33', 9.73, 7.96, .435, .29, 0],
+  ['W12x40', 11.9, 8.005, .515, .295, 0], ['W10x49', 9.98, 10, .56, .34, 0], ['W12x65', 12.1, 12, .605, .39, 0],
+  ['W14x90', 14, 14.5, .71, .44, 0]];
+/* the deepest listed shape whose flange width is within 0.6 in of bf (else the nearest): runway / monorail beams */
+function shapeFor(bf, o = {}) {        // o.shallow: the shallowest close match (end views where height is tight)
+  let best = null;
+  for (const s of SHAPES) if (Math.abs(s[2] - bf) <= .6 && (!best || (o.shallow ? s[1] < best[1] : s[1] > best[1]))) best = s;
+  if (!best) best = SHAPES.reduce((a, s) => Math.abs(s[2] - bf) < Math.abs(a[2] - bf) ? s : a);
+  return { name: best[0], d: best[1], bf: best[2], tf: best[3], tw: best[4], S: !!best[5] };
+}
+const DEFS = `<defs><linearGradient id="stlWeb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a4adb4"/><stop offset=".5" stop-color="#939ca3"/><stop offset="1" stop-color="#7a838b"/></linearGradient>
+<linearGradient id="stlFl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a3acb3"/><stop offset="1" stop-color="#737c84"/></linearGradient>
+<linearGradient id="stlSideWeb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b535a"/><stop offset=".5" stop-color="#5f6870"/><stop offset="1" stop-color="#525a61"/></linearGradient>
+<linearGradient id="stlJaw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0b74a"/><stop offset=".55" stop-color="#c39228"/><stop offset="1" stop-color="#8f6a17"/></linearGradient>
+<linearGradient id="stlBar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d868d"/><stop offset=".3" stop-color="#e3e7ea"/><stop offset=".7" stop-color="#9aa3aa"/><stop offset="1" stop-color="#4b5359"/></linearGradient></defs>`;
+const OUT = '#1e2327', JAWD = '#5e4510';
+
+/* ------------------------------------------------------------------ I-beam, end view (true section) */
+/* cx: web centre; ytop: top of the top flange; sh: {d, bf, tf, tw, S} in inches; k px/in.
+ * o.bend: bottom-flange tip droop px (overload picture); o.id */
+function ibeamEnd(cx, ytop, sh, k, o = {}) {
+  const d = sh.d * k, bf = sh.bf * k, tw = Math.max(2, sh.tw * k), r = Math.max(2, 1.1 * sh.tw * k), bend = o.bend || 0;
+  const slope = sh.S ? 2 / 12 : 0, run = (bf - tw) / 2;                       // S: inner face falls 2 in 12 toward the tip
+  const tTip = Math.max(1.5, sh.tf * k - slope * run / 2), tRoot = sh.tf * k + slope * run / 2;
+  const xl = cx - bf / 2, xr = cx + bf / 2, wl = cx - tw / 2, wr = cx + tw / 2, yb = ytop + d;
+  // outline clockwise from the top-left corner; fillets as quarter arcs where the web meets each flange
+  const p = [];
+  p.push(`M${f(xl)} ${f(ytop)} L${f(xr)} ${f(ytop)} L${f(xr)} ${f(ytop + tTip)}`);
+  p.push(`L${f(wr + r)} ${f(ytop + tRoot)} Q${f(wr)} ${f(ytop + tRoot)} ${f(wr)} ${f(ytop + tRoot + r)}`);
+  p.push(`L${f(wr)} ${f(yb - tRoot - r)} Q${f(wr)} ${f(yb - tRoot)} ${f(wr + r)} ${f(yb - tRoot)}`);
+  p.push(`L${f(xr)} ${f(yb - tTip + bend)} L${f(xr)} ${f(yb + bend)} L${f(xl)} ${f(yb + bend)} L${f(xl)} ${f(yb - tTip + bend)}`);
+  p.push(`L${f(wl - r)} ${f(yb - tRoot)} Q${f(wl)} ${f(yb - tRoot)} ${f(wl)} ${f(yb - tRoot - r)}`);
+  p.push(`L${f(wl)} ${f(ytop + tRoot + r)} Q${f(wl)} ${f(ytop + tRoot)} ${f(wl - r)} ${f(ytop + tRoot)}`);
+  p.push(`L${f(xl)} ${f(ytop + tTip)}Z`);
+  let s = DEFS + `<g${o.id ? ` id="${o.id}"` : ''} class="ibeam-end"><path d="${p.join(' ')}" fill="url(#stlWeb)" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  // flange faces lit from above (top faces), web lit on the left, mill-scale edge lines
+  s += `<path d="M${f(xl + 1)} ${f(ytop + 1.2)} L${f(xr - 1)} ${f(ytop + 1.2)}" stroke="#c9d0d5" stroke-width="${f(Math.max(1.4, sh.tf * k * .28))}" opacity=".7"/>`;
+  s += `<path d="M${f(xl + 1)} ${f(yb - tTip + bend + 1)} L${f(wl - r)} ${f(yb - tRoot + 1)} M${f(wr + r)} ${f(yb - tRoot + 1)} L${f(xr - 1)} ${f(yb - tTip + bend + 1)}" stroke="#b9c1c7" stroke-width="1.4" opacity=".6"/>`;
+  s += `<path d="M${f(wl + 1.2)} ${f(ytop + tRoot + r)} L${f(wl + 1.2)} ${f(yb - tRoot - r)}" stroke="#aeb7be" stroke-width="${f(Math.max(1, tw * .3))}" opacity=".55"/>`;
+  return s + '</g>';
+}
+
+/* ------------------------------------------------------------------ I-beam, side elevation (runs left-right) */
+/* Flange edges top and bottom (their thickness is tf), the web set back in shade, the web-to-flange fillets as a
+ * soft band under the top flange and over the bottom one, stiffener plates. stiff: x list. o.paint: flange colour */
+function ibeamSide(x0, x1, ytop, sh, k, o = {}) {
+  const d = sh.d * k, tf = Math.max(3, sh.tf * k), r = Math.max(2, 1.1 * sh.tw * k), yb = ytop + d, w = x1 - x0;
+  let s = DEFS + `<g${o.id ? ` id="${o.id}"` : ''} class="ibeam-side">`;
+  s += `<rect x="${f(x0)}" y="${f(ytop)}" width="${f(w)}" height="${f(d)}" fill="url(#stlSideWeb)" stroke="${OUT}" stroke-width="1.6"/>`;
+  s += `<rect x="${f(x0)}" y="${f(ytop + tf)}" width="${f(w)}" height="${f(Math.min(d * .3, 4 * r))}" fill="#000" opacity=".22"/>`;     // shadow under the top flange
+  s += `<rect x="${f(x0)}" y="${f(ytop + tf)}" width="${f(w)}" height="${f(r)}" fill="#6a737b" opacity=".55"/>`;                         // top fillet catches light
+  s += `<rect x="${f(x0)}" y="${f(yb - tf - r)}" width="${f(w)}" height="${f(r)}" fill="#7c858d" opacity=".45"/>`;                       // bottom fillet
+  for (const xs of (o.stiff || [])) {
+    const sw = Math.max(5, .375 * k);
+    s += `<rect x="${f(xs - sw / 2)}" y="${f(ytop + tf)}" width="${f(sw)}" height="${f(d - 2 * tf)}" fill="#5f6870" stroke="${OUT}" stroke-width="1"/>`;
+    s += `<rect x="${f(xs - sw / 2)}" y="${f(ytop + tf)}" width="${f(sw * .35)}" height="${f(d - 2 * tf)}" fill="#a8b1b8" opacity=".35"/>`;
+  }
+  for (const [y, lit] of [[ytop, .75], [yb - tf, .6]]) {
+    s += `<rect x="${f(x0)}" y="${f(y)}" width="${f(w)}" height="${f(tf)}" fill="${o.paint || 'url(#stlFl)'}" stroke="${OUT}" stroke-width="1.3"/>`;
+    s += `<rect x="${f(x0)}" y="${f(y + .6)}" width="${f(w)}" height="${f(Math.max(1.2, tf * .28))}" fill="#d3d9de" opacity="${lit}"/>`;
+  }
+  return s + '</g>';
+}
+
+/* ------------------------------------------------------------------ beam clamp, end view (beam end-on) */
+/* cx: web centre; yBF: underside of the bottom flange; bf, tf: flange (in); k px/in.
+ * o: min, max (jaw range, in), tmax (thickest flange, in), pinY (shackle pin centre, px), cap (text), range (text),
+ *    spin (T-handle angle, rad), id ('clamp'). The jaws grip the flange when it is inside the range; outside it they
+ *    stop where the screw stops (o.seat explains which). Returns { svg, seat, bite } */
+function clampEnd(cx, yBF, bf, tf, k, o = {}) {
+  const min = o.min || 3, max = o.max || 7.5, tmax = o.tmax || .83, yTF = yBF - tf * k;
+  const LIP = .55, BITE = .9, JT = .8, CL = .06;                    // lip thickness, lip reach, jaw plate thickness, clearance (in)
+  let open = Math.max(min, Math.min(max, bf)), seat = 'ok';
+  if (bf > max + 1e-9) seat = 'wide'; else if (bf < min - 1e-9) seat = 'narrow'; else if (tf > tmax + 1e-9) seat = 'thick';
+  const bite = seat === 'wide' ? 0 : Math.max(0, bf / 2 - (open / 2 + CL - BITE));        // how much lip is on the flange (in)
+  const ys = yBF + 1.55 * k, pinY = o.pinY != null ? o.pinY : yBF + 4.5 * k;
+  const jaw = sg => {
+    const xt = cx + sg * (open / 2 + CL) * k;                        // jaw throat face (just outboard of the flange tip)
+    let lipU = yTF, tilt = 0;                                         // lip underside on the flange's top face
+    if (seat === 'wide') lipU = yBF + 1.5;                            // can't open wide enough: hangs under the flange, gripping nothing
+    if (seat === 'narrow' && bite <= .05) lipU = yTF + 2;             // lip misses the flange tip
+    if (seat === 'thick') tilt = sg * Math.min(18, Math.atan2((tf - tmax) * k + 3, 1.4 * k) * 57.3 + 4);   // too thick: rides on the tip, tipped out
+    const lipT = lipU - LIP * k, yLo = Math.max(lipU + tmax * k, yBF) + .08 * k;           // lower jaw top: under the flange
+    const ob = xt + sg * JT * k, inn = xt - sg * 1.45 * k;
+    const outline = [[xt - sg * BITE * k, lipU], [xt - sg * BITE * k, lipT + .18 * k], [xt - sg * (BITE - .2) * k, lipT], [ob - sg * .15 * k, lipT], [ob, lipT + .2 * k],
+      [ob, ys + .35 * k], [ob - sg * .5 * k, ys + 1.05 * k], [inn, ys + 1.05 * k], [inn, yLo], [xt, yLo], [xt, lipU]];
+    let j = `<g class="jaw" transform="rotate(${f(tilt)} ${f(xt - sg * BITE * k)} ${f(lipU)})">`;
+    j += `<path d="${P(outline)}" fill="url(#stlJaw)" stroke="${JAWD}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    j += `<path d="M${f(xt - sg * (BITE - .25) * k)} ${f(lipT + 1.5)} L${f(ob - sg * .2 * k)} ${f(lipT + 1.5)} L${f(ob - 1.5 * sg)} ${f(ys)}" stroke="#f3d98c" stroke-width="1.6" fill="none" opacity=".75"/>`;
+    j += `<circle cx="${f(xt + sg * .35 * k)}" cy="${f(ys - .55 * k)}" r="${f(Math.max(1.6, .14 * k))}" fill="${JAWD}"/>`;    // side-plate rivet
+    j += `<circle cx="${f(inn + sg * .5 * k)}" cy="${f(ys + .55 * k)}" r="${f(Math.max(1.6, .14 * k))}" fill="${JAWD}"/>`;
+    return j + '</g>';
+  };
+  let s = DEFS + `<g id="${o.id || 'clamp'}" class="beam-clamp">`;
+  // spindle (threaded rod) through both jaws, T-handle on the right end
+  const xa = cx - (open / 2 + CL + JT + .35) * k, xb = cx + (open / 2 + CL + JT + 1.9) * k, sr = Math.max(2.5, .32 * k);
+  s += `<g id="screw"><rect x="${f(xa)}" y="${f(ys - sr)}" width="${f(xb - xa)}" height="${f(2 * sr)}" rx="${f(sr * .4)}" fill="url(#stlBar)" stroke="${OUT}" stroke-width="1.2"/>`;
+  for (let x = xa + sr; x < xb - sr; x += Math.max(3, .16 * k)) s += `<line x1="${f(x)}" y1="${f(ys - sr + 1)}" x2="${f(x + sr * .6)}" y2="${f(ys + sr - 1)}" stroke="#5d656c" stroke-width=".9" opacity=".55"/>`;
+  const hl = 2.1 * k * Math.cos(o.spin || 0);                        // T-handle bar across the spindle end (turns about it)
+  s += `<rect x="${f(xb - .25 * k)}" y="${f(ys - Math.abs(hl) - .2 * k)}" width="${f(.5 * k)}" height="${f(2 * Math.abs(hl) + .4 * k)}" rx="${f(.25 * k)}" fill="url(#stlBar)" stroke="${OUT}" stroke-width="1.2"/>`;
+  s += `<circle cx="${f(xb)}" cy="${f(ys)}" r="${f(.42 * k)}" fill="#8d969d" stroke="${OUT}" stroke-width="1.2"/>`;
+  if (o.range) s += `<text x="${f(cx + (open / 2 + CL + JT + 1.0) * k)}" y="${f(ys - sr - 3)}" text-anchor="middle" style="font:700 ${f(Math.max(9, .5 * k))}px Inter,Arial,sans-serif;fill:#e6e1d6">${o.range}</text>`;
+  s += '</g>';
+  s += jaw(-1) + jaw(1);
+  // centre block on the spindle, under the web; the lifting shackle hangs from it, pin at pinY
+  const bw = .75 * k, bt = ys - .75 * k, bb = ys + 1.05 * k;
+  s += `<path d="M${f(cx - bw)} ${f(bt)} L${f(cx + bw)} ${f(bt)} L${f(cx + bw)} ${f(bb - .3 * k)} Q${f(cx + bw)} ${f(bb)} ${f(cx + bw - .3 * k)} ${f(bb)} L${f(cx - bw + .3 * k)} ${f(bb)} Q${f(cx - bw)} ${f(bb)} ${f(cx - bw)} ${f(bb - .3 * k)}Z" fill="url(#stlJaw)" stroke="${JAWD}" stroke-width="1.5"/>`;
+  s += `<circle cx="${f(cx)}" cy="${f(bb - .38 * k)}" r="${f(.22 * k)}" fill="#d3d9de" stroke="${OUT}"/>`;
+  // lifting eye: a forged clevis strap from the centre block down to the load pin (pinY) that the hook hangs on
+  const ew = .62 * k, et = bb - .5 * k, eb = pinY + .85 * k;
+  s += `<g id="clamp-shackle"><path d="M${f(cx - ew * .7)} ${f(et)} L${f(cx + ew * .7)} ${f(et)} L${f(cx + ew)} ${f(pinY)} A${f(ew)} ${f(ew)} 0 0 1 ${f(cx - ew)} ${f(pinY)}Z" fill="url(#stlJaw)" stroke="${JAWD}" stroke-width="1.5" stroke-linejoin="round"/>`;
+  s += `<path d="M${f(cx - ew * .55)} ${f(et + 2)} L${f(cx - ew * .85)} ${f(pinY - .2 * k)}" stroke="#f3d98c" stroke-width="1.4" opacity=".7"/>`;
+  s += `<circle cx="${f(cx)}" cy="${f(pinY)}" r="${f(Math.max(2.5, .5 * k))}" fill="#d3d9de" stroke="${OUT}" stroke-width="1.2"/><circle cx="${f(cx - .15 * k)}" cy="${f(pinY - .15 * k)}" r="${f(.16 * k)}" fill="#fff" opacity=".6"/></g>`;
+  // capacity plate on the left jaw
+  if (o.cap) { const px = cx - (open / 2 + CL + .2) * k, py = ys + .2 * k, pw = Math.max(26, 1.3 * k);
+    s += `<g id="cap-plate"><rect x="${f(px - pw)}" y="${f(py)}" width="${f(pw)}" height="${f(Math.max(12, .6 * k))}" rx="2" fill="#e4e6e8" stroke="${OUT}" stroke-width="1"/><text x="${f(px - pw / 2)}" y="${f(py + Math.max(12, .6 * k) * .78)}" text-anchor="middle" style="font:800 ${f(Math.max(8, .42 * k))}px Inter,Arial,sans-serif;fill:#1d1d1d">${o.cap}</text></g>`; }
+  return { svg: s + '</g>', seat, bite, ys, pinY };
+}
+
+/* ------------------------------------------------------------------ beam clamp, side elevation (beam runs left-right) */
+/* The near jaw's side plates face-on: lip over the bottom flange, plate down past the spindle (seen end-on, the
+ * T-handle bar across it), the shackle seen edge-on below with its pin (load point) at pinY.
+ * x: clamp centre; yBF: underside of the bottom flange; tfPx: flange thickness (px); k px/in.
+ * o: pinY, spin (handle angle, rad), cap (plate text), id, spread (0..1 jaws opening in a failure) */
+function clampSide(x, yBF, tfPx, k, o = {}) {
+  const yTF = yBF - tfPx, W = (o.w || 5) * k, lipT = yTF - .55 * k, ys = yBF + 1.55 * k, pinY = o.pinY != null ? o.pinY : yBF + 4.5 * k;
+  const drop = (o.spread || 0) * 1.2 * k;
+  let s = DEFS + `<g id="${o.id || 'clamp'}" class="beam-clamp-side"><g transform="rotate(${f((o.spread || 0) * 16)} ${f(x)} ${f(pinY)})">`;   // spread: the jaws let go and the clamp tips off the flange
+  // shackle edge-on (bow plane across the beam): a bar from the centre block down round the pin
+  const top = ys + .9 * k, dk = Math.max(3, .32 * k);
+  s += `<g id="${o.id || 'clamp'}-shackle"><path d="M${f(x)} ${f(top + drop)} L${f(x)} ${f(pinY + .45 * k)}" stroke="${OUT}" stroke-width="${f(dk + 2)}" stroke-linecap="round"/><path d="M${f(x)} ${f(top + drop)} L${f(x)} ${f(pinY + .45 * k)}" stroke="#a6aeb4" stroke-width="${f(dk)}" stroke-linecap="round"/>`;
+  s += `<path d="M${f(x - dk * .25)} ${f(top + drop + 2)} L${f(x - dk * .25)} ${f(pinY)}" stroke="#eef1f3" stroke-width="${f(dk * .25)}" opacity=".8"/></g>`;
+  // jaw side plate (near jaw; the far jaw is directly behind it)
+  const pl = [[x - W / 2, lipT + .15 * k], [x - W / 2 + .15 * k, lipT], [x + W / 2 - .15 * k, lipT], [x + W / 2, lipT + .15 * k], [x + W / 2, ys + .3 * k],
+    [x + .9 * k, ys + 1.15 * k], [x - .9 * k, ys + 1.15 * k], [x - W / 2, ys + .3 * k]].map(p => [p[0], p[1] + drop]);
+  s += `<path d="${P(pl)}" fill="url(#stlJaw)" stroke="${JAWD}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  s += `<path d="M${f(x - W / 2 + .2 * k)} ${f(lipT + 1.6 + drop)} L${f(x + W / 2 - .2 * k)} ${f(lipT + 1.6 + drop)}" stroke="#f3d98c" stroke-width="1.6" opacity=".75"/>`;
+  // the flange tip shows through the jaw throat: a dark slot where the lip wraps it
+  s += `<rect x="${f(x - W / 2 + .35 * k)}" y="${f(yTF + drop)}" width="${f(W - .7 * k)}" height="${f(tfPx)}" fill="#3a2c0b" opacity=".35"/>`;
+  for (const dx of [-1, 1]) s += `<circle cx="${f(x + dx * (W / 2 - .45 * k))}" cy="${f(yBF + .55 * k + drop)}" r="${f(Math.max(1.6, .14 * k))}" fill="${JAWD}"/>`;
+  // spindle end-on: boss + T-handle bar across it (turns as it is tightened)
+  const a = o.spin || 0, hl = 1.7 * k;                       // tommy bar across the spindle end (spin: its angle)
+  s += `<path d="M${f(x - hl * Math.cos(a))} ${f(ys + drop - hl * Math.sin(a))} L${f(x + hl * Math.cos(a))} ${f(ys + drop + hl * Math.sin(a))}" stroke="${OUT}" stroke-width="${f(.42 * k + 2)}" stroke-linecap="round"/>`;
+  s += `<path d="M${f(x - hl * Math.cos(a))} ${f(ys + drop - hl * Math.sin(a))} L${f(x + hl * Math.cos(a))} ${f(ys + drop + hl * Math.sin(a))}" stroke="#b3bbc1" stroke-width="${f(.42 * k)}" stroke-linecap="round"/>`;
+  s += `<circle cx="${f(x)}" cy="${f(ys + drop)}" r="${f(.5 * k)}" fill="#8d969d" stroke="${OUT}" stroke-width="1.2"/><circle cx="${f(x - .12 * k)}" cy="${f(ys + drop - .12 * k)}" r="${f(.18 * k)}" fill="#dfe4e7" opacity=".8"/>`;
+  if (o.cap && k >= 8) s += `<g id="${o.id || 'clamp'}-plate"><rect x="${f(x + .75 * k)}" y="${f(yBF + .2 * k + drop)}" width="${f(1.25 * k)}" height="${f(Math.max(9, .55 * k))}" rx="1.5" fill="#e4e6e8" stroke="${OUT}" stroke-width=".8"/><text x="${f(x + 1.375 * k)}" y="${f(yBF + .2 * k + drop + Math.max(9, .55 * k) * .8)}" text-anchor="middle" style="font:800 ${f(Math.max(7, .4 * k))}px Inter,Arial,sans-serif;fill:#1d1d1d">${o.cap}</text></g>`;
+  s += '</g>';
+  // the pin the hoist hook hangs on
+  s += `<circle cx="${f(x)}" cy="${f(pinY)}" r="${f(Math.max(2.5, .5 * k))}" fill="#d3d9de" stroke="${OUT}" stroke-width="1.2"/>`;
+  return s + '</g>';
+}
+
+window.CFSteel = { SHAPES, shapeFor, ibeamEnd, ibeamSide, clampEnd, clampSide };
+})();
+
+/* CrewForge illustration kit (JS port of docs/concepts/hitches/src/lib.py; rules in docs/concepts/hitches/STYLE.md).
+   Plain functions that return SVG strings. Every scene: 1600 x 880 viewBox, one scale K (px per inch), light from
+   the top-left, outlines darker than the fill, CrewForge orange only for "the thing to look at".
+   Kept function-for-function with lib.py so the drawings match the approved concept pictures. */
+const KIT = (() => {
+  const W = 1600, H = 880;
+  const FONT = "Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
+  const C = {
+    BG: '#24211d', PANEL: '#2a2723', TEXT: '#F5F5F4', MUTED: '#b9b4ab', ACC: '#F08A2B',
+    OK: '#3ddc84', WARN: '#F2C230', BAD: '#ff5a4f',
+    STEEL_D: '#3b4247', ROPE_D: '#454c51', ROPE_M: '#aab3b9', ROPE_V: '#6a737a',
+    TIMBER_D: '#5e4426'
+  };
+  const f = v => { const r = Math.round(v * 10) / 10; return Math.abs(r - Math.round(r)) < 1e-6 ? String(Math.round(r)) : r.toFixed(1); };
+  const pathd = (P, closed) => P.length ? 'M' + P.map(p => f(p[0]) + ' ' + f(p[1])).join(' L') + (closed ? 'Z' : '') : '';
+
+  function catmull(P, n = 8, closed = false) {
+    const out = [], m = P.length;
+    const last = closed ? m : m - 1;
+    for (let i = 0; i < last; i++) {
+      const p0 = (closed || i > 0) ? P[(i - 1 + m) % m] : P[i], p1 = P[i], p2 = P[(i + 1) % m];
+      const p3 = (closed || i + 2 < m) ? P[(i + 2) % m] : P[(i + 1) % m];
+      for (let j = 0; j < n; j++) {
+        const t = j / n, t2 = t * t, t3 = t2 * t;
+        out.push([0, 1].map(k => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)));
+      }
+    }
+    if (!closed) out.push(P[m - 1]);
+    return out;
+  }
+  // points on a circle; degrees, screen coords (0 = +x, 90 = DOWN)
+  const arcPts = (cx, cy, r, a0, a1, n = 24) => Array.from({ length: n + 1 }, (_, i) => {
+    const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  });
+  function resample(P, step) {
+    const out = [P[0]]; let acc = 0;
+    for (let i = 0; i + 1 < P.length; i++) {
+      const [x0, y0] = P[i], [x1, y1] = P[i + 1], seg = Math.hypot(x1 - x0, y1 - y0);
+      if (!seg) continue;
+      let t = step - acc;
+      while (t <= seg) { out.push([x0 + (x1 - x0) * t / seg, y0 + (y1 - y0) * t / seg]); t += step; }
+      acc = seg - (t - step);
+    }
+    const e = P[P.length - 1], l = out[out.length - 1];
+    if (Math.hypot(e[0] - l[0], e[1] - l[1]) > 1e-3) out.push(e);
+    return out;
+  }
+  function normals(P) {
+    return P.map((_, i) => {
+      const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
+      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [-dy / L, dx / L];
+    });
+  }
+  // shift each point toward the light (top-left) along its normal: where the highlight runs on a round part
+  function litOffset(P, amount) {
+    const N = normals(P), Lx = -0.7071, Ly = -0.7071;
+    return P.map((p, i) => { const [nx, ny] = N[i], s = nx * Lx + ny * Ly; return [p[0] + nx * s * amount, p[1] + ny * s * amount]; });
+  }
+
+  function defs() {
+    return `<defs>
+<linearGradient id="gSteel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfd5da"/><stop offset=".45" stop-color="#8d969d"/><stop offset="1" stop-color="#4b5359"/></linearGradient>
+<linearGradient id="gForge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d868d"/><stop offset=".5" stop-color="#555d63"/><stop offset="1" stop-color="#33393d"/></linearGradient>
+<linearGradient id="gBarV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6b747b"/><stop offset=".3" stop-color="#dfe4e7"/><stop offset=".62" stop-color="#8f989f"/><stop offset="1" stop-color="#454c52"/></linearGradient>
+<linearGradient id="gBarH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f989f"/><stop offset=".28" stop-color="#e3e7ea"/><stop offset=".65" stop-color="#8a939a"/><stop offset="1" stop-color="#40474c"/></linearGradient>
+<linearGradient id="gPaint" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e7882"/><stop offset="1" stop-color="#4a525a"/></linearGradient>
+<linearGradient id="gPaintSide" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#727c86"/><stop offset="1" stop-color="#454d55"/></linearGradient>
+<linearGradient id="gBlock" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9a640"/><stop offset=".55" stop-color="#b8862a"/><stop offset="1" stop-color="#7d5a17"/></linearGradient>
+<radialGradient id="gSheave" cx=".38" cy=".34" r=".75"><stop offset="0" stop-color="#c9d0d5"/><stop offset=".55" stop-color="#8d969d"/><stop offset="1" stop-color="#4b5359"/></radialGradient>
+<linearGradient id="gWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#211e1b"/><stop offset="1" stop-color="#2b2824"/></linearGradient>
+<linearGradient id="gFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46413b"/><stop offset=".12" stop-color="#3a3631"/><stop offset="1" stop-color="#2a2723"/></linearGradient>
+<linearGradient id="gTimber" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b48a58"/><stop offset="1" stop-color="#8a6740"/></linearGradient>
+<linearGradient id="gWeight" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6e7882"/><stop offset=".6" stop-color="#4f5860"/><stop offset="1" stop-color="#3a4148"/></linearGradient>
+<linearGradient id="gBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6670"/><stop offset="1" stop-color="#434b53"/></linearGradient>
+<linearGradient id="gConc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b5650"/><stop offset="1" stop-color="#46423d"/></linearGradient>
+<radialGradient id="gShadow"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+<radialGradient id="gDial" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fbfbf8"/><stop offset="1" stop-color="#d6d4cc"/></radialGradient>
+<filter id="soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+</defs>`;
+  }
+
+  function styleBlock(extraPhone = '') {
+    return `<style>
+.lb{font:700 26px ${FONT};fill:${C.TEXT}} .lm{font:600 21px ${FONT};fill:${C.MUTED}} .la{font:800 30px ${FONT};fill:${C.ACC}}
+.ld{stroke:${C.MUTED};stroke-width:2;fill:none} .tag{font:700 12px ${FONT};fill:#1d1d1d} .tagb{font:800 15px ${FONT};fill:#1d1d1d}
+.pt{font:800 20px ${FONT}} .pts{font:700 16px ${FONT}} .halo{paint-order:stroke;stroke:#1F1D1A;stroke-width:6px;stroke-linejoin:round}
+.phOnly{display:none}
+@media (max-width:700px){ .lb{font-size:34px} .lm{font-size:28px} .la{font-size:38px} .pt{font-size:28px} .pts{font-size:24px} .pcOnly{display:none} .phOnly{display:inline} ${extraPhone} }
+</style>`;
+  }
+
+  function backdrop(floor, wallLine = true) {
+    let s = `<rect width="${W}" height="${floor}" fill="url(#gWall)"/>`;
+    if (wallLine) {
+      s += `<rect x="0" y="${floor - 150}" width="${W}" height="150" fill="#ffffff" opacity=".018"/>`;
+      s += `<line x1="0" y1="${floor - 150}" x2="${W}" y2="${floor - 150}" stroke="#3a3530" stroke-width="2"/>`;
+    }
+    s += `<rect x="0" y="${floor}" width="${W}" height="${H - floor}" fill="url(#gFloor)"/>`;
+    s += `<line x1="0" y1="${floor}" x2="${W}" y2="${floor}" stroke="#5a544c" stroke-width="2.5"/>`;
+    return s;
+  }
+  function column(x, floor, top = 0, w = 34) {
+    return `<g opacity=".55"><rect x="${x}" y="${top}" width="${w}" height="${floor - top}" fill="#2f2c28"/>` +
+      `<rect x="${x}" y="${top}" width="5" height="${floor - top}" fill="#3a3632"/>` +
+      `<rect x="${x + w - 5}" y="${top}" width="5" height="${floor - top}" fill="#262320"/>` +
+      `<rect x="${x - 14}" y="${floor - 8}" width="${w + 28}" height="8" fill="#2f2c28"/></g>`;
+  }
+  const contactShadow = (cx, y, w, h = 14, op = 1) =>
+    `<ellipse cx="${f(cx)}" cy="${f(y)}" rx="${f(w / 2)}" ry="${f(h / 2)}" fill="url(#gShadow)" opacity="${op}"/>`;
+
+  // any round steel part along a path: dark outline, body, a highlight line on the lit side
+  function roundBar(P, d, body = '#8d969d', dark = '#3b4247', hi = '#e8ecef', cap = 'round', hiOp = .85) {
+    const p = pathd(P);
+    return `<path d="${p}" fill="none" stroke="${dark}" stroke-width="${f(d + 1.6)}" stroke-linecap="${cap}" stroke-linejoin="round"/>` +
+      `<path d="${p}" fill="none" stroke="${body}" stroke-width="${f(d)}" stroke-linecap="${cap}" stroke-linejoin="round"/>` +
+      `<path d="${pathd(litOffset(P, d * .24))}" fill="none" stroke="${hi}" stroke-width="${f(Math.max(.8, d * .2))}" stroke-linecap="round" stroke-linejoin="round" opacity="${hiOp}"/>`;
+  }
+
+  /* Wire rope: steel body + strand valleys. Right regular lay: valleys run like "/" on a hanging rope, each strand
+     crosses the visible face in about 2 d, valleys about 1.1 d apart. `phase` (px along the rope) moves the strand
+     pattern with the rope's material so a running rope visibly runs (virtual clock only). */
+  function wireRope(P, d, phase = 0, opts = {}) {
+    const dense = resample(P, Math.max(.6, d / 6));
+    let s = roundBar(dense, d, opts.body || C.ROPE_M, opts.dark || C.ROPE_D, '#e9edf0', 'butt', .7);
+    if (d < 2.2 || dense.length < 2) return s;
+    const pitch = 1.08 * d, adv = 2.0 * d;
+    const L = [0];
+    for (let i = 0; i + 1 < dense.length; i++) L.push(L[i] + Math.hypot(dense[i + 1][0] - dense[i][0], dense[i + 1][1] - dense[i][1]));
+    const N = normals(dense), tot = L[L.length - 1];
+    let j0 = 0;
+    const at = sv => {
+      sv = Math.max(0, Math.min(tot, sv));
+      while (j0 > 0 && L[j0] > sv) j0--;
+      while (j0 < L.length - 2 && L[j0 + 1] < sv) j0++;
+      const t = (sv - L[j0]) / ((L[j0 + 1] - L[j0]) || 1);
+      return [dense[j0][0] + (dense[j0 + 1][0] - dense[j0][0]) * t, dense[j0][1] + (dense[j0 + 1][1] - dense[j0][1]) * t, N[j0]];
+    };
+    let v = '';
+    const ph = ((phase % pitch) + pitch) % pitch;
+    for (let sv = -adv - pitch + ph; sv < tot; sv += pitch) {
+      const seg = [];
+      for (let j = 0; j < 5; j++) {
+        const q = sv + adv * j / 4;
+        if (q >= 0 && q <= tot) { const [x, y, [nx, ny]] = at(q); const o = (-.5 + j / 4) * d * .86; seg.push([x + nx * o, y + ny * o]); }
+      }
+      if (seg.length > 1) v += pathd(seg) + ' ';
+      j0 = 0;
+    }
+    return s + `<path d="${v}" fill="none" stroke="${C.ROPE_V}" stroke-width="${f(Math.max(.7, d * .13))}" stroke-linecap="round" opacity=".9"/>`;
+  }
+
+  /* Crosby S-319N shank hook, ID code J (5 t carbon), inches, Kito Crosby 2026-27 p. 91 (same contour as lib.py).
+     Origin = bottom of the hook on the shank axis; y negative = up; the saddle is on the shank axis at -1.81. */
+  const HOOK_OUT = [[-0.705, -6.59], [-1.25, -6.05], [-2.3, -5.2], [-3.15, -4.1], [-3.5, -2.8], [-3.3, -1.5], [-2.6, -0.55],
+    [-1.4, -0.05], [0, 0], [1.35, -0.25], [2.3, -1.0], [2.72, -2.1], [2.75, -3.1], [2.6, -3.95], [2.38, -4.5]];
+  const HOOK_TIP = [2.08, -4.82], HOOK_RI = 1.6, HOOK_CY = -3.41, HOOK_SADDLE = -1.81;
+  let _hc = null;
+  function hookContour() {
+    if (_hc) return _hc;
+    let out = catmull(HOOK_OUT, 6);
+    out = out.concat([HOOK_TIP, [1.8, -4.5], [1.64, -4.0]]);
+    for (let a = 0; a <= 180; a += 9) out.push([HOOK_RI * Math.cos(a * Math.PI / 180), HOOK_CY + HOOK_RI * Math.sin(a * Math.PI / 180)]);
+    out = out.concat(catmull([[-1.6, -3.41], [-1.5, -4.25], [-1.05, -4.95], [-0.3, -5.45], [0.45, -5.78], [0.705, -6.15]], 5).slice(1));
+    _hc = [[-0.705, -10.43]].concat(out, [[0.705, -10.43]]);
+    return _hc;
+  }
+  /* Hook in profile, saddle at (x, ysad), k px per inch; `open` 0..1 straightens the throat (failure).
+     The shank top is at ysad - 8.62 k. */
+  function hookProfile(x, ysad, k, o = {}) {
+    const open = o.open || 0, flip = o.flip ? -1 : 1;
+    const T = p => {
+      let px = p[0], py = p[1];
+      if (open > 0 && py > -6.2) {                      // opening: the bowl and tip swing out about the neck
+        const a = open * 0.9 * Math.max(0, Math.min(1, (-py - 0) / 6.2 + .2)) * (px > -0.5 ? 1 : 0.35);
+        const cx = -0.7, cy = -6.2, dx = px - cx, dy = py - cy;
+        px = cx + dx * Math.cos(a) - dy * Math.sin(a); py = cy + dx * Math.sin(a) + dy * Math.cos(a);
+      }
+      return [x + flip * px * k, ysad + (py - HOOK_SADDLE) * k];
+    };
+    const c = hookContour().map(T);
+    let s = `<g id="${o.id || 'hook'}"><path d="${pathd(c, true)}" fill="url(#gForge)" stroke="#1c2023" stroke-width="${f(Math.max(1, k * .12))}" stroke-linejoin="round"/>`;
+    const back = catmull([[-0.45, -7.4], [-0.9, -6.0], [-2.0, -5.0], [-2.85, -3.9], [-3.05, -2.7], [-2.75, -1.55], [-1.9, -0.6]], 6).map(T);
+    s += `<path d="${pathd(back)}" fill="none" stroke="#c3cad0" stroke-width="${f(k * .32)}" stroke-linecap="round" opacity=".55"/>`;
+    s += `<path d="${pathd([T([-0.32, -10.3]), T([-0.32, -6.9])])}" stroke="#d3d9de" stroke-width="${f(k * .3)}" stroke-linecap="round" opacity=".6"/>`;
+    if (!o.noLatch && open < .2) {                      // S-4320 spring latch, neck boss to inside the tip
+      const piv = T([0.92, -5.95]), end = T([1.9, -4.62]), mid = T([1.5, -5.35]);
+      const q = `M${f(piv[0])} ${f(piv[1])} Q${f(mid[0])} ${f(mid[1])} ${f(end[0])} ${f(end[1])}`;
+      s += `<path d="${q}" stroke="#1c2023" stroke-width="${f(k * .5)}" fill="none" stroke-linecap="round"/>`;
+      s += `<path id="${o.id || 'hook'}-latch" d="${q}" stroke="#c9ced2" stroke-width="${f(k * .34)}" fill="none" stroke-linecap="round"/>`;
+      s += `<circle cx="${f(piv[0])}" cy="${f(piv[1])}" r="${f(k * .26)}" fill="#7b848b" stroke="#1c2023" stroke-width="1"/>`;
+    }
+    return s + '</g>';
+  }
+  const HOOK = { SADDLE: HOOK_SADDLE, RI: HOOK_RI, CY: HOOK_CY, LEN: 10.43 };
+
+  /* Shackle seen square to the pin (U visible), pin horizontal; bow UP or DOWN. Crosby G-209 proportions scaled from
+     5/8 in (pin 0.75, jaw 1.06, inside length 2.38, bow 1.69 in). Returns {back, front, crown} (crown = inside of the
+     bow on the centreline: where an eye or hook bears). */
+  function shackleFace(x, ypin, k, up = true, size = 0.625) {
+    const sc = size / 0.625, pin = .75 * sc, iw = 1.06 * sc, il = 2.38 * sc, mat = .70 * sc, ear = 1.36 * sc;
+    const legx = (iw + mat) / 2, rBow = (1.69 * sc + mat) / 2, top = -(pin / 2 + il + mat / 2), yc = top + rBow;
+    const pts = [[-legx, -ear * .3], [-legx * 1.04, -(pin / 2 + il * .3)]];
+    for (let a = 205; a >= -25; a -= 15) pts.push([rBow * Math.cos(a * Math.PI / 180), yc - rBow * Math.sin(a * Math.PI / 180)]);
+    pts.push([legx * 1.04, -(pin / 2 + il * .3)], [legx, -ear * .3]);
+    const P = catmull(pts, 4).map(([px, py]) => [x + px * k, ypin + (up ? py : -py) * k]);
+    const back = roundBar(P, mat * k, '#a6aeb4', C.STEEL_D, '#eef1f3');
+    let front = '';
+    for (const ex of [-legx, legx]) front += `<circle cx="${f(x + ex * k)}" cy="${f(ypin)}" r="${f(ear / 2 * k)}" fill="#9aa2a8" stroke="${C.STEEL_D}" stroke-width="1.2"/>`;
+    front += `<rect x="${f(x - (legx + ear * .62) * k)}" y="${f(ypin - pin / 2 * k)}" width="${f((2 * legx + ear * .95) * k)}" height="${f(pin * k)}" rx="${f(pin * .2 * k)}" fill="#b3bbc1" stroke="${C.STEEL_D}" stroke-width="1.1"/>`;
+    front += `<rect x="${f(x - (legx + ear * .95) * k)}" y="${f(ypin - pin * .95 * k)}" width="${f(pin * .5 * k)}" height="${f(pin * 1.9 * k)}" rx="${f(pin * .12 * k)}" fill="#8e979d" stroke="${C.STEEL_D}" stroke-width="1.1"/>`;
+    const crown = up ? ypin + (top + mat / 2) * k : ypin - (top + mat / 2) * k;
+    return { back, front, crown, outer: up ? ypin + (top - mat / 2) * k : ypin - (top - mat / 2) * k };
+  }
+
+  function timberEnd(x, y, w, h, id) {
+    const cx = x + w * .78, cy = y + h * 1.15, cid = 'tc' + (id || (Math.round(x) + '_' + Math.round(y)));
+    let s = `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="2" fill="#a77c4c" stroke="${C.TIMBER_D}" stroke-width="1.6"/>`;
+    s += `<clipPath id="${cid}"><rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}"/></clipPath><g clip-path="url(#${cid})">`;
+    for (let i = 1; i < 9; i++) s += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(i * Math.max(w, h) * .17)}" fill="none" stroke="#7d5b35" stroke-width="1" opacity=".55"/>`;
+    s += `<line x1="${f(x + w * .3)}" y1="${f(y + h * .12)}" x2="${f(x + w * .42)}" y2="${f(y + h * .45)}" stroke="#4a3420" stroke-width="1.3" opacity=".7"/>`;
+    return s + `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h * .18)}" fill="#ffffff" opacity=".08"/></g>`;
+  }
+  function timberSide(x, y, w, h, seed = 1) {
+    let s = `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="2" fill="url(#gTimber)" stroke="${C.TIMBER_D}" stroke-width="1.6"/>`;
+    const n = Math.max(2, Math.floor(h / 7));
+    for (let i = 1; i < n; i++) {
+      const yy = y + h * i / n, wob = 1.6 * Math.sin(i * 1.7 + seed);
+      s += `<path d="M${f(x + 4)} ${f(yy)} C${f(x + w * .3)} ${f(yy + wob)} ${f(x + w * .6)} ${f(yy - wob)} ${f(x + w - 4)} ${f(yy + wob * .5)}" stroke="#6e5131" stroke-width=".9" fill="none" opacity=".55"/>`;
+    }
+    return s + `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(Math.min(4, h * .15))}" fill="#fff" opacity=".1"/>`;
+  }
+
+  // few, large labels; leader ends in a dot ON the part; text never on the part it names
+  function label(tx, ty, text, target, o = {}) {
+    const anchor = o.anchor || 'start', cls = o.cls || 'lb';
+    let s = '';
+    if (target) {
+      const [x2, y2] = target;
+      const sx = anchor === 'end' ? tx + 6 : anchor === 'start' ? tx - 6 : tx;
+      const sy = anchor === 'middle' ? ty + 8 : ty - 8;
+      s += o.elbow ? `<path class="ld" d="M${f(sx)} ${f(sy)} L${f(o.elbow[0])} ${f(o.elbow[1])} L${f(x2)} ${f(y2)}"/>`
+        : `<path class="ld" d="M${f(sx)} ${f(sy)} L${f(x2)} ${f(y2)}"/>`;
+      s += `<circle cx="${f(x2)}" cy="${f(y2)}" r="4" fill="${C.TEXT}" stroke="#1F1D1A" stroke-width="1.5"/>`;
+    }
+    s += `<text class="${cls} halo" x="${f(tx)}" y="${f(ty)}" text-anchor="${anchor}"${o.id ? ` id="${o.id}"` : ''}>${text}</text>`;
+    if (o.sub) s += `<text class="lm halo" x="${f(tx)}" y="${f(ty + 26)}" text-anchor="${anchor}">${o.sub}</text>`;
+    return s;
+  }
+
+  // force arrow from (x0,y0) toward (x1,y1); head at (x1,y1)
+  function forceArrow(x0, y0, x1, y1, col, w = 5, id = '') {
+    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy);
+    if (L < 4) return '';
+    const ux = dx / L, uy = dy / L, hl = Math.min(L * .6, 8 + w * 2.6), hw = 4 + w * 1.5;
+    const bx = x1 - ux * hl, by = y1 - uy * hl;
+    return `<g${id ? ` id="${id}"` : ''}><line x1="${f(x0)}" y1="${f(y0)}" x2="${f(bx)}" y2="${f(by)}" stroke="#1F1D1A" stroke-width="${w + 3}" stroke-linecap="round"/>` +
+      `<line x1="${f(x0)}" y1="${f(y0)}" x2="${f(bx)}" y2="${f(by)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>` +
+      `<path d="M${f(x1)} ${f(y1)} L${f(bx - uy * hw)} ${f(by + ux * hw)} L${f(bx + uy * hw)} ${f(by - ux * hw)}Z" fill="${col}" stroke="#1F1D1A" stroke-width="1.5"/></g>`;
+  }
+
+  // magnified detail of the SAME drawing (same view), linked to a dashed ring on the source spot
+  function detailInset(refId, src, mag, cx, cy, r, title, sub, id) {
+    const [sx, sy] = src, rs = r / mag, cid = 'cl' + (id || Math.round(cx) + '_' + Math.round(cy));
+    let s = `<g${id ? ` id="${id}"` : ''}>`;
+    s += `<circle cx="${f(sx)}" cy="${f(sy)}" r="${f(rs)}" fill="none" stroke="${C.TEXT}" stroke-width="2" stroke-dasharray="5 4"/>`;
+    const d = Math.hypot(cx - sx, cy - sy) || 1, ux = (cx - sx) / d, uy = (cy - sy) / d;
+    s += `<line x1="${f(sx + ux * rs)}" y1="${f(sy + uy * rs)}" x2="${f(cx - ux * r)}" y2="${f(cy - uy * r)}" stroke="${C.TEXT}" stroke-width="2" stroke-dasharray="5 4"/>`;
+    s += `<clipPath id="${cid}"><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}"/></clipPath>`;
+    s += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r + 5)}" fill="#1F1D1A"/>`;
+    s += `<g clip-path="url(#${cid})"><rect x="${f(cx - r)}" y="${f(cy - r)}" width="${f(2 * r)}" height="${f(2 * r)}" fill="#26231f"/>`;
+    s += `<use href="#${refId}" transform="translate(${f(cx)} ${f(cy)}) scale(${mag}) translate(${f(-sx)} ${f(-sy)})"/></g>`;
+    s += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="none" stroke="${C.TEXT}" stroke-width="2.5"/>`;
+    s += `<text class="lm halo" x="${f(cx)}" y="${f(cy - r - 14)}" text-anchor="middle" style="font-weight:800;letter-spacing:.08em">${title}</text>`;
+    if (sub) s += `<text class="lm halo" x="${f(cx)}" y="${f(cy + r + 30)}" text-anchor="middle">${sub}</text>`;
+    return s + '</g>';
+  }
+
+  // a value pill: dark rounded box with coloured text (tension tags, pull tag)
+  const PH = { v: 1 };                                   // phone text multiplier (set by the scene each frame)
+  function pill(x, y, text, col, o = {}) {
+    const fs = (o.fs || 18) * PH.v, w = Math.max(30, text.length * fs * .56 + 16), h = fs + 12, anchor = o.anchor || 'middle';
+    const x0 = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
+    return `<g${o.id ? ` id="${o.id}"` : ''}><rect x="${f(x0)}" y="${f(y - h / 2)}" width="${f(w)}" height="${f(h)}" rx="${f(h / 2)}" fill="#1F1D1A" stroke="${col}" stroke-width="2" opacity=".94"/>` +
+      `<text x="${f(x0 + w / 2)}" y="${f(y + fs * .36)}" text-anchor="middle" style="font:800 ${fs}px ${FONT};fill:${col}">${text}</text></g>`;
+  }
+
+  return { W, H, FONT, C, f, pathd, catmull, arcPts, resample, normals, litOffset, defs, styleBlock, backdrop, column,
+    contactShadow, roundBar, wireRope, hookProfile, HOOK, shackleFace, timberEnd, timberSide, label, forceArrow,
+    detailInset, pill, PH };
+})();
+</script>
+<script>/* CrewForge block and tackle scene (rigging remaster, docs/RIGGING_REMASTER_BRIEF.md).
+   One self-contained scene module: calc() (every number on screen), the drawing (STYLE.md, via KIT), motion on the
+   virtual clock, the anchor failure, and the window.sim contract. Page shells (lesson pages, the free simulator,
+   ?capture=1 video pages) mount it with TACKLE.mount({...}).
+
+   THE RIG (side elevation, one scale K px per inch):
+     W12x40 beam across the top -> beam clamp (the anchor) -> top (fixed) block on its hook -> n parts of wire rope ->
+     bottom (moving) block -> hook -> shackle -> lug on a steel test weight (its size follows its weight) on cribbing.
+     The blocks are drawn open with their sheaves spread side by side so every part of line can be counted (labelled
+     on the drawing); on a real block the sheaves sit side by side on one pin.
+     Lead off the fixed (top) block: you pull straight down. Lead off the moving (bottom) block ("reeved to
+     advantage"): the lead runs up to a lead block hung on its own clamp and comes back down to your hands.  */
+const TACKLE = (() => {
+  const { f, pathd, C } = KIT;
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const Q = new URLSearchParams(location.search);
+  const CAPTURE = Q.has('capture');
+
+  /* ===================================================================================== SOURCE DATA
+     Crosby Group general catalogue, blocks, "How to Figure Line Parts" (p. 443): ratio = load ÷ single line pull,
+       A bronze-bushed sheaves, B anti-friction bearing sheaves, 1-8 parts, lead line off the fixed block.
+     US Navy rigging (Steelworker / Builder): allow about 10 % of the load for every sheave the rope runs over.
+     Design factor of the anchor (beam clamp): ANCHOR_DF (see NOTES.md for the source and its status).          */
+  const CROSBY = { bronze: [.96, 1.87, 2.75, 3.59, 4.39, 5.16, 5.90, 6.60], roller: [.98, 1.94, 2.88, 3.81, 4.71, 5.60, 6.47, 7.32] };
+  const LB_TO_KG = 0.45359237, FT_TO_M = 0.3048, G = 9.80665, LBF_TO_N = 4.4482216;
+  const ANCHOR_DF = 5;                                    // beam clamp design factor 5:1 (Harrington UBC sell sheet, NOTES.md)
+  const STEEL_LB_IN3 = 0.2836;                            // steel density, lb per cubic inch (test weight size)
+  const FRIC = { ideal: 'No friction', rule10: '10 % per sheave', bronze: 'Bronze bushed', roller: 'Anti-friction bearing' };
+  // colours of the maths (same in the drawing, the cards and the formula): W off-white, P blue, n orange,
+  // friction purple, distance teal, anchor = W + P stacked. Orange is never a warning.
+  const COL = { W: '#e9e3d6', P: '#59b7ff', n: C.ACC, fr: '#b48af0', dist: '#7fd6c2', anc: '#e9e3d6' };
+
+  /* ===================================================================================== STATE */
+  const S = {
+    parts: 4, lead: 'fixed', friction: 'rule10', load: 4000, rise: 0, units: 'imp', anchorWll: 6000, fail: !CAPTURE,
+    tags: true, count: false, cards: 'all', inset: true
+  };
+  const NUMERIC = ['load', 'rise', 'anchorWll'];
+
+  /* ===================================================================================== GEOMETRY (px)
+     K = 5.2 px per inch (the rig fills the stage). Sheaves 12 in (R = 6 in) for 5/8 in wire rope (D/d about 19).
+     Lanes (parts of line) are one sheave diameter apart. Hooks: Crosby S-319N contour (KIT.hookProfile) scaled to
+     about 6.5 in (top block) and 7.8 in (bottom block) long. All heights below are worked from these.          */
+  const K = 5.2, FLOOR = 840, CRIB = 5.5 * K, R = 6 * K, LANE = 2 * R, ROPE_D = 0.625 * K * 1.15;
+  const X_A = 640;                                       // anchor (main beam clamp) x
+  const BEAM = { top: 6, d: 11.94 * K, tf: 0.515 * K, tw: 0.295 * K };   // W12x40 side elevation
+  const Y_BB = BEAM.top + BEAM.d;                         // underside of the bottom flange
+  const CLAMP_H = 7 * K, Y_PIN = Y_BB + CLAMP_H;          // beam clamp: 1 in pin the top hook hangs on
+  const HK_U = 0.62 * K, HK_L = 0.75 * K;                 // hook scales (px per hook-inch)
+  const Y_USAD = Y_PIN + 0.5 * K;                         // top hook saddle (pin in the bowl)
+  const Y_UT = Y_USAD + 8.62 * HK_U + 1.5 * K;            // top of the top block (yoke)
+  const PM = 1.7 * K, STRAP = PM + 1.2 * K, BOT = PM;     // cheek-plate margin round the sheaves, yoke on top
+  const Y_US = Y_UT + STRAP + R;                          // top block sheave centres
+  const Y_UB = Y_US + R + BOT;                            // bottom of the top block
+  const HOOKDROP = R + BOT + 2.5 * K + 8.62 * HK_L;       // bottom sheave centre -> bottom hook saddle
+  const SHK = 0.75;                                       // shackle size (in) at the load
+  const SHK_DROP = (0.75 * SHK / .625 / 2 + 2.38 * SHK / .625) * K;    // hook saddle (= shackle crown) -> shackle pin
+  const LUG_H = 2 * K;                                    // shackle pin -> top of the test weight
+  const RISE_CAP_FT = 3.5, RISE_CAP_M = 1.05;
+
+  const imp = () => S.units === 'imp';
+  const loadLb = () => imp() ? S.load : S.load / LB_TO_KG;
+  const sidePx = () => Math.cbrt(Math.max(200, loadLb()) / STEEL_LB_IN3) * K;   // test weight cube side
+  const lowSheave0 = () => FLOOR - CRIB - sidePx() - LUG_H - SHK_DROP - HOOKDROP;  // bottom sheave y at rise 0
+  const riseUnitPx = () => imp() ? 12 * K : 12 * K / FT_TO_M;                      // px per ft or per m
+  function riseMax() {                                    // keep 12 in between the blocks, never more than 3.5 ft (1.05 m)
+    const room = (lowSheave0() - (R + STRAP)) - (Y_UB + 12 * K);
+    const lim = n1() ? room + (R + STRAP) - 10 * K : room;
+    return Math.max(0, Math.min(imp() ? RISE_CAP_FT : RISE_CAP_M, lim / riseUnitPx()));
+  }
+  const n1 = () => S.parts === 1;
+
+  /* ===================================================================================== PHYSICS
+     Every number on screen comes from calc().
+     n = parts of line holding the moving block. The lead line counts only when it leaves the moving block.
+     Sheaves the rope runs over in the tackle: Sh = n (lead off the fixed block), n - 1 (lead off the moving block).
+       Ideal          P = W ÷ n
+       10 % rule      P = W × (1 + 0.10 × Sh) ÷ n           (US Navy: add 10 % of the load per sheave)
+       Crosby tables  P = W ÷ ratio(n)                      (A bronze, B roller; lead off the fixed block)
+                      lead off the moving block: ratio = 1 + ratio(n - 1) (the lead part carries P with no sheave in
+                      front of it; the other n - 1 parts run over n - 1 sheaves. Our derivation, NOTES.md)
+     Velocity ratio VR = n: the lead line runs n × the load's rise. Actual MA = W ÷ P. Efficiency = MA ÷ VR.
+     Work out = W × rise, work in = P × travel (ft·lb; metric J = kg × 9.80665 × m).
+     Anchor (statics on the top block, rope weight and block weight left out):
+       lead off the fixed block, pulled straight down: the top block holds every supporting part AND the lead: W + P.
+       lead off the moving block: the lead helps hold the moving block, so the top block holds W - P; the lead block
+       holds the lead twice (up and back down): 2P. The beam still carries W + P in all.
+     Part tensions (drawing tags): each sheave passes on a fraction e of the tension toward the lead (rope bending and
+       bearing friction). e is solved so the tags add up to W and the lead tag equals the method's P exactly, so the
+       picture and the exam formula always agree. Ideal: e = 1, every part W ÷ n.                              */
+  function calc(st = S) {
+    const W = st.load, n = st.parts, lm = st.lead === 'moving' && n >= 2;
+    const c = { W, n, lm, imp: st.units === 'imp', friction: st.friction };
+    c.Sh = lm ? n - 1 : n;
+    c.VR = n; c.MA = n; c.Pideal = W / n;
+    if (st.friction === 'ideal') c.P = W / n;
+    else if (st.friction === 'rule10') c.P = W * (1 + 0.10 * c.Sh) / n;
+    else { const t = CROSBY[st.friction]; c.ratio = lm ? 1 + t[n - 2] : t[n - 1]; c.P = W / c.ratio; }
+    c.fricForce = n * c.P - W;                             // what friction adds (force picture: n × P = W + this)
+    c.MAact = W / c.P; c.eff = c.MAact / c.VR;
+    c.rise = st.rise; c.travel = c.VR * st.rise;
+    const wk = c.imp ? 1 : G;
+    c.workOut = W * st.rise * wk; c.workIn = c.P * c.travel * wk; c.lost = c.workIn - c.workOut;
+    c.kN = c.imp ? c.P * LBF_TO_N / 1000 : c.P * G / 1000;
+    c.anchor = lm ? W - c.P : W + c.P;                     // load on the top block, its hook and the main anchor
+    c.leadBlock = lm ? 2 * c.P : 0;
+    c.beamTotal = c.anchor + c.leadBlock;
+    c.anchorWll = st.anchorWll; c.df = ANCHOR_DF; c.breakAt = st.anchorWll * ANCHOR_DF;
+    c.util = st.anchorWll > 0 ? c.anchor / st.anchorWll : Infinity;
+    c.level = c.util > 1 ? 'bad' : c.util > .8 ? 'warn' : 'ok';
+    // part tensions, lead end first: j = sheaves between the part and the lead
+    const js = []; for (let j = lm ? 0 : 1; j <= (lm ? n - 1 : n); j++) js.push(j);
+    const sumE = e => js.reduce((a, j) => a + Math.pow(e, j), 0);
+    let e = 1;
+    if (st.friction !== 'ideal') { let lo = .3, hi = 1; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (W / sumE(m) > c.P) lo = m; else hi = m; } e = (lo + hi) / 2; }
+    c.e = e; c.partT = js.map(j => c.P * Math.pow(e, j));  // partT[0] is the part nearest the lead
+    return c;
+  }
+
+  /* ===================================================================================== REEVING
+     m sheaves in a row of lanes 0..m (lane = one part of line). Sheave j joins lane j (left) and lane j+1 (right).
+     Lead off the fixed block: m = n, the last sheave is in the top block; lead = lane m, going down to your hands.
+     Lead off the moving block: m = n - 1, the last sheave is in the bottom block; lead = lane m, going up to the
+     lead block; your hand line = lane m + 1.
+     The dead end is lane 0, on whichever block sheave 0 is not in (on the load itself for a single sheave).     */
+  function reeving(n, lead) {
+    const lm = lead === 'moving' && n >= 2, m = lm ? n - 1 : n;
+    const sh = [];
+    for (let j = 0; j < m; j++) sh.push({ j, top: lm ? (m - 1 - j) % 2 === 1 : (m - 1 - j) % 2 === 0 });
+    const deadTop = m > 0 ? !sh[0].top : true;
+    const supporting = [];                               // lanes that hold the moving block
+    for (let l = 0; l < (lm ? m + 1 : m); l++) supporting.push(l);
+    const top = sh.filter(s => s.top), bot = sh.filter(s => !s.top);
+    const upLanes = []; for (let l = 0; l <= (lm ? m - 1 : m); l++) upLanes.push(l);
+    const x0 = X_A - (upLanes[0] + upLanes[upLanes.length - 1]) / 2 * LANE;
+    return { n, lm, m, sh, deadTop, supporting, top, bot, x0, lane: l => x0 + l * LANE, sx: j => x0 + (2 * j + 1) * R };
+  }
+
+  /* ===================================================================================== ANIMATION STATE */
+  let T = 0, tweens = [], callouts = [], ready = false;
+  const A = { D: 0, lastRisePx: null, key: '', arrow: 0, arrowV: 0, reeveT: 1, reeveFrom: 0, needle: 0, creak: 0 };
+  let F = { on: false, t: 0 };                           // failure state (a pure function of F.t when on)
+  const THK = 650;                                       // ms the clamp jaws spread before it lets go
+
+  function risePx() { return S.rise * riseUnitPx(); }
+
+  /* ===================================================================================== DRAWING */
+  let svgEl = null, opts = {};
+  const nf = (v, d = 0) => (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toLocaleString('en-CA', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const wu = () => imp() ? 'lb' : 'kg';
+  const wt = v => nf(Math.round(v)) + ' ' + wu();
+  const ln = (v, d = 1) => nf(v, d) + (imp() ? ' ft' : ' m');
+  const levelCol = l => l === 'bad' ? C.BAD : l === 'warn' ? C.WARN : C.OK;
+  const D2R = Math.PI / 180;
+  // a rigid-body pose: rotate r degrees about (cx, cy), then move (dx, dy)
+  const ID = { dx: 0, dy: 0, r: 0, cx: 0, cy: 0 };
+  const xf = (T, p) => { const a = T.r * D2R, x = p[0] - T.cx, y = p[1] - T.cy; return [T.cx + x * Math.cos(a) - y * Math.sin(a) + T.dx, T.cy + x * Math.sin(a) + y * Math.cos(a) + T.dy]; };
+  const tf = T => `translate(${f(T.dx)} ${f(T.dy)}) rotate(${f(T.r)} ${f(T.cx)} ${f(T.cy)})`;
+
+  function beam() {
+    // W12x40 side elevation from the shared steel drawings (simulators/_lesson/steel.js): flanges, fillets, stiffeners
+    return '<g id="beam">' + window.CFSteel.ibeamSide(-10, 1610, BEAM.top, { d: 11.94, tf: .515, tw: .295 }, K, { stiff: [70, 330, 950, 1210, 1470] }) + '</g>';
+  }
+
+  /* Beam clamp (side elevation, Harrington UBC-style screw clamp from simulators/_lesson/steel.js): jaws hooked over the bottom flange,
+     the adjusting spindle with its tommy bar, and a 1 in pin at the bottom that the block hook hangs on.
+     spread 0..1 opens the jaws (failure). Drawn about (x, Y_PIN). */
+  function beamClamp(x, id, o = {}) {
+    // the shared screw-adjusted beam clamp, side elevation; spread (failure) tips it off the flange
+    return window.CFSteel.clampSide(x, Y_BB, BEAM.tf, K, { pinY: Y_PIN, spread: o.spread || 0, spin: 0, cap: '2 t', w: 6, id });
+  }
+
+  // top hook of a block: the S-319 contour turned over (bowl up, shank down), saddle on the anchor pin; a swivel neck
+  // joins the shank to the block's yoke. Drawn in front of the clamp pin so the pin shows in the bowl.
+  const topHook = (x, ysad, id) => `<rect x="${f(x - .9 * K)}" y="${f(ysad + 8.62 * HK_U - 3)}" width="${f(1.8 * K)}" height="${f(Y_UT - ysad - 8.62 * HK_U + 5)}" rx="2" fill="#6e7882" stroke="#23282c" stroke-width="1.2"/>` +
+    `<g transform="rotate(180 ${f(x)} ${f(ysad)})">${KIT.hookProfile(x, ysad, HK_U, { id, flip: true })}</g>` +
+    `<circle cx="${f(x)}" cy="${f(Y_PIN)}" r="${f(.5 * K)}" fill="#d3d9de" stroke="#1b1f22" stroke-width="1"/>`;
+
+  function sheave(x, y, ang, id) {
+    let s = `<g id="${id}"><circle cx="${f(x)}" cy="${f(y)}" r="${f(R + .7 * K)}" fill="url(#gSheave)" stroke="#2b3136" stroke-width="1.5"/>`;
+    s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(R - .35 * K)}" fill="none" stroke="#3b4247" stroke-width="1.2" opacity=".8"/>`;  // groove root
+    for (let i = 0; i < 5; i++) {                       // lightening holes turn with the sheave
+      const a = ang + i * Math.PI * 2 / 5, hx = x + Math.cos(a) * R * .56, hy = y + Math.sin(a) * R * .56;
+      s += `<circle cx="${f(hx)}" cy="${f(hy)}" r="${f(R * .15)}" fill="#3a4147" stroke="#23282c" stroke-width=".8"/>`;
+    }
+    s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(R * .26)}" fill="#6e7882" stroke="#23282c" stroke-width="1.2"/>`;   // bushing
+    s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(R * .12)}" fill="#c9ced2" stroke="#23282c" stroke-width=".8"/>`;    // pin end
+    return s + '</g>';
+  }
+
+  /* A wire rope block, cheek plates in elevation (STYLE: painted steel). The back plate is solid; the front plate is
+     drawn cut away (a frame) so the sheaves inside can be seen. Sheaves are spread in a row so every part of line can
+     be counted (labelled once on the drawing). back() goes behind the rope, front() over it. */
+  function plateShape(xL, xR, ySh, isTop) {
+    const l = xL - R - PM, r = xR + R + PM, t = ySh - R - PM, b = ySh + R + PM, rr = R + PM;
+    return { l, r, t, b, rr, d: `M${f(l + rr)} ${f(t)} L${f(r - rr)} ${f(t)} A${f(rr)} ${f(rr)} 0 0 1 ${f(r - rr)} ${f(b)} L${f(l + rr)} ${f(b)} A${f(rr)} ${f(rr)} 0 0 1 ${f(l + rr)} ${f(t)}Z` };
+  }
+  function blockBack(xL, xR, ySh, isTop, id) {
+    const p = plateShape(xL, xR, ySh, isTop);
+    return `<g id="${id}"><path d="${p.d}" fill="#3a4148" stroke="#1d2226" stroke-width="2"/>` +
+      `<path d="${p.d}" fill="#000" opacity=".18" transform="translate(3 4)"/></g>`;
+  }
+  function blockFront(xL, xR, ySh, isTop, becketX) {
+    const p = plateShape(xL, xR, ySh, isTop), w = 1.35 * K;
+    const inner = plateShape(xL, xR, ySh, isTop);
+    // inner window = the outline inset by w
+    const il = p.l + w, ir = p.r - w, it = p.t + w, ib = p.b - w, irr = p.rr - w;
+    const win = `M${f(il + irr)} ${f(it)} L${f(ir - irr)} ${f(it)} A${f(irr)} ${f(irr)} 0 0 1 ${f(ir - irr)} ${f(ib)} L${f(il + irr)} ${f(ib)} A${f(irr)} ${f(irr)} 0 0 1 ${f(il + irr)} ${f(it)}Z`;
+    let s = `<path d="${p.d} ${win}" fill="url(#gPaintSide)" fill-rule="evenodd" stroke="#1d2226" stroke-width="1.8"/>`;
+    s += `<path d="${win}" fill="none" stroke="#9aa4ad" stroke-width="1" opacity=".55"/>`;                       // lit cut edge
+    s += `<path d="M${f(p.l + p.rr)} ${f(p.t + 2)} L${f(p.r - p.rr)} ${f(p.t + 2)}" stroke="#c3cad0" stroke-width="1.6" opacity=".55"/>`; // top-left light
+    // spacer bolts at the plate ends (they tie the two cheek plates together)
+    for (const bx of [p.l + w * .5 + 2, p.r - w * .5 - 2]) s += `<circle cx="${f(bx)}" cy="${f(ySh)}" r="${f(.55 * K)}" fill="#8d969d" stroke="#1d2226" stroke-width="1"/>`;
+    // yoke: the top block's swivel yoke over the plates; the bottom block's yoke under them carries the hook
+    const cx = (p.l + p.r) / 2;
+    if (isTop) s += `<path d="M${f(cx - 4 * K)} ${f(p.t + 1)} L${f(cx - 2.2 * K)} ${f(p.t - 1.2 * K)} L${f(cx + 2.2 * K)} ${f(p.t - 1.2 * K)} L${f(cx + 4 * K)} ${f(p.t + 1)}Z" fill="#6e7882" stroke="#1d2226" stroke-width="1.4"/>`;
+    else s += `<path d="M${f(cx - 4 * K)} ${f(p.b - 1)} L${f(cx - 2.2 * K)} ${f(p.b + 1.4 * K)} L${f(cx + 2.2 * K)} ${f(p.b + 1.4 * K)} L${f(cx + 4 * K)} ${f(p.b - 1)}Z" fill="#6e7882" stroke="#1d2226" stroke-width="1.4"/>`;
+    if (becketX != null) {                               // becket: forged eye where the dead end ties on
+      const by = isTop ? p.b : p.t, dir = isTop ? 1 : -1;
+      const q = `M${f(becketX - 1.3 * K)} ${f(by - dir * 2)} Q${f(becketX)} ${f(by + dir * 4.4 * K)} ${f(becketX + 1.3 * K)} ${f(by - dir * 2)}`;
+      s += `<path d="${q}" fill="none" stroke="#2b3136" stroke-width="${f(1.0 * K + 1.6)}"/><path d="${q}" fill="none" stroke="#a6aeb4" stroke-width="${f(1.0 * K)}"/>`;
+    }
+    return s;
+  }
+
+  // rope end at a becket: thimble eye + a pressed sleeve
+  function deadEnd(x, y, up) {
+    const s = up ? -1 : 1, eye = 3.4 * K, y0 = y + s * 2.6 * K;
+    let o = KIT.roundBar(KIT.catmull([[x, y0 + s * eye], [x - 1.2 * K, y0 + s * eye * .5], [x, y0], [x + 1.2 * K, y0 + s * eye * .5], [x, y0 + s * eye]], 6), ROPE_D * .9, '#b9c1c7', C.ROPE_D, '#eef1f3');
+    o += `<rect x="${f(x - 1.1 * K)}" y="${f(y0 + s * (eye + .3 * K) - (s < 0 ? 2.4 * K : 0))}" width="${f(2.2 * K)}" height="${f(2.4 * K)}" rx="2" fill="#a3abb1" stroke="${C.STEEL_D}" stroke-width="1.2"/>`;
+    return o;
+  }
+
+  function testWeight(cx, top, id) {
+    const s = sidePx(), x = cx - s / 2;
+    let o = `<g id="${id}">`;
+    o += `<rect x="${f(x)}" y="${f(top)}" width="${f(s)}" height="${f(s)}" rx="3" fill="url(#gWeight)" stroke="#23282c" stroke-width="2"/>`;
+    o += `<rect x="${f(x + 3)}" y="${f(top + 3)}" width="${f(s - 6)}" height="${f(Math.min(6, s * .08))}" fill="#fff" opacity=".12"/>`;
+    o += `<rect x="${f(x + s - Math.max(4, s * .1))}" y="${f(top + 2)}" width="${f(Math.max(4, s * .1) - 2)}" height="${f(s - 4)}" fill="#000" opacity=".16"/>`;
+    const fs = clamp(s * .2, KIT.PH.v > 1 ? 15 : 11, 30) * KIT.PH.v;
+    o += `<text x="${f(cx)}" y="${f(top + s / 2 + fs * .35)}" text-anchor="middle" id="load-label" style="font:800 ${f(fs)}px ${KIT.FONT};fill:#efe9dc;letter-spacing:.02em">${nf(S.load)} ${wu()}</text>`;
+    o += `<rect id="load-lug" x="${f(cx - .5 * K)}" y="${f(top - 3.6 * K)}" width="${f(1 * K)}" height="${f(3.8 * K)}" rx="1.5" fill="#6e7882" stroke="#23282c" stroke-width="1.2"/>`;
+    return o + '</g>';
+  }
+  function cribbing(cx, w) {
+    const h = CRIB, cw = 6 * K * .917;                  // 6x6 cribbing, 5.5 in actual
+    let o = '<g id="cribbing">';
+    for (const dx of [-w * .32, w * .32]) o += KIT.timberEnd(cx + dx - cw / 2, FLOOR - h, cw, h, 'cr' + Math.round(dx));
+    return o + '</g>';
+  }
+  // hand line below your hands: hangs to the floor and piles up as you pull
+  function tail(x, yGrip, travelPx, phase) {
+    let o = KIT.wireRope([[x, yGrip], [x, FLOOR - 10]], ROPE_D, -phase);
+    const coils = clamp(Math.floor(travelPx / 70), 0, 9);
+    for (let i = 0; i < coils; i++) {
+      const cy = FLOOR - 6 - i * 3.4, rx = 34 + (i % 3) * 3;
+      o += `<ellipse cx="${f(x + 30)}" cy="${f(cy)}" rx="${f(rx)}" ry="8" fill="none" stroke="${C.ROPE_D}" stroke-width="${f(ROPE_D + 1.4)}"/>`;
+      o += `<ellipse cx="${f(x + 30)}" cy="${f(cy)}" rx="${f(rx)}" ry="8" fill="none" stroke="${C.ROPE_M}" stroke-width="${f(ROPE_D)}"/>`;
+    }
+    return o;
+  }
+  function ropeArc(x, y, top) {
+    return KIT.roundBar(KIT.arcPts(x, y, R, 180, top ? 360 : 0, 20), ROPE_D, C.ROPE_M, C.ROPE_D, '#e9edf0', 'butt', .7);
+  }
+  // a rope between two points; slack (length L0 > chord) hangs in a catenary-like sag that never goes under the floor
+  function ropeBetween(a, b, L0, phase, id) {
+    a = [a[0], Math.min(a[1], FLOOR - 5)]; b = [b[0], Math.min(b[1], FLOOR - 5)];   // a rope end never goes through the floor
+    const ch = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let P = [a, b];
+    if (L0 > ch + 2) {
+      const sagv = Math.min(Math.sqrt(Math.max(0, L0 * L0 - ch * ch)) * .5, 260);
+      const m = [(a[0] + b[0]) / 2 + (b[1] - a[1]) * .08, Math.min(FLOOR - 8, (a[1] + b[1]) / 2 + sagv)];
+      P = KIT.catmull([a, m, b], 12);
+    }
+    return `<g${id ? ` id="${id}"` : ''}>${KIT.wireRope(P, ROPE_D, phase)}</g>`;
+  }
+
+  /* ---------------------------------------------------------------- the whole scene, one frame */
+  function draw(c) {
+    KIT.PH.v = !CAPTURE && window.matchMedia && matchMedia('(max-width:700px)').matches ? 1.75 : 1;
+    const rv = reeving(S.parts, S.lead), lm = rv.lm, rp = risePx();
+    const side = sidePx();
+    const topSh = rv.sh.filter(q => q.top), botSh = rv.sh.filter(q => !q.top);
+    const bcx = rv.n > 1 ? (rv.lane(rv.supporting[0]) + rv.lane(rv.supporting[rv.supporting.length - 1])) / 2 : rv.lane(0);
+    const yLow0 = lowSheave0() - rp;                      // bottom sheave centres (rope eye for one part)
+    const tL = Math.min(topSh.length ? rv.sx(topSh[0].j) : X_A, rv.deadTop && rv.n > 1 ? rv.lane(0) + R : 1e9);
+    const tR = Math.max(topSh.length ? rv.sx(topSh[topSh.length - 1].j) : X_A, tL);
+    const bL = Math.min(botSh.length ? rv.sx(botSh[0].j) : bcx, !rv.deadTop ? rv.lane(0) + R : 1e9);
+    const bR = Math.max(botSh.length ? rv.sx(botSh[botSh.length - 1].j) : bcx, bL);
+    const pose = failPose(rv, { side, yLow0, bcx, tL, tR, bL, bR });   // rigid-body poses (identity until the anchor fails)
+    const PT = pose.top, PB = pose.bot, PL = pose.load, PC = pose.clamp;
+    const vel = laneSpeeds(rv), reeve = A.reeveT;
+    const handX = lm ? rv.lane(rv.m + 1) : rv.lane(rv.m), yGrip = 600;
+    const leadBlockX = lm ? rv.sx(rv.m) : null;
+    const loadTop = lowSheave0() - rp + HOOKDROP + SHK_DROP + LUG_H;
+
+    let s = KIT.styleBlock(phoneCss()) + KIT.defs() + KIT.backdrop(FLOOR);
+    s += KIT.column(18, FLOOR, Y_BB, 30) + KIT.column(1552, FLOOR, Y_BB, 30);
+    s += '<g id="anchor-src">' + beam();
+    if (lm) s += beamClamp(leadBlockX, 'lead-anchor', {});
+    s += `<g id="anchor-g" transform="${tf(PC)}">` + beamClamp(X_A, 'anchor', { spread: pose.spread }) + '</g>';
+
+    // ---- the load, its shackle and the bottom hook (drawn first: the blocks may land in front of it)
+    const hookSad = yLow0 + HOOKDROP;
+    s += `<g id="load-g" transform="${tf(PL)}">` + loadStack(bcx, hookSad, loadTop, side, rv.n === 1) + '</g>';
+    s += KIT.contactShadow(bcx, FLOOR + 4, side * 1.2, 16, clamp(1 - (FLOOR - CRIB - side - (loadTop + PL.dy)) / 300, .25, 1)) + cribbing(bcx, side);
+
+    // ---- block backs
+    if (rv.n > 1) s += `<g transform="${tf(PB)}">` + blockBack(bL, bR, yLow0, false, 'lower-block') + '</g>';
+    s += `<g transform="${tf(PT)}">` + blockBack(tL, tR, Y_US, true, 'upper-block') + '</g>';
+    if (lm) s += blockBack(leadBlockX, leadBlockX, Y_US, true, 'lead-block');
+
+    // ---- the rope: every part between the blocks (ends follow the blocks; slack when the anchor has let go)
+    const yBotEnd = rv.n > 1 ? yLow0 : hookSad - 6.5 * K;
+    for (let l = 0; l < rv.m + (lm ? 1 : 0); l++) {
+      const x = rv.lane(l);
+      let top = [x, Y_US], bot = [x, yBotEnd], Tt = PT, Tb = PB;
+      if (l === 0 && rv.deadTop && rv.n > 1) top = [x, Y_UB + 6 * K];
+      if (l === 0 && !rv.deadTop && rv.n > 1) bot = [x, yLow0 - R - PM - 6 * K];
+      if (rv.n === 1) Tb = PL;
+      if (l === rv.m && lm) { top = [x, Y_US]; Tt = ID; }
+      const a = xf(Tb, bot), b = xf(Tt, top), L0 = Math.abs(top[1] - bot[1]);
+      let A2 = a, B2 = b;
+      if (reeve < 1 && l >= rv.m - 1) B2 = [a[0] + (b[0] - a[0]) * reeve, a[1] + (b[1] - a[1]) * reeve];
+      s += ropeBetween(A2, B2, reeve < 1 ? 0 : L0, vel[l] * A.D, 'part-' + l);
+    }
+
+    // ---- sheaves, the rope in their grooves, dead ends, front plates
+    s += `<g id="lower-block-g" transform="${tf(PB)}">`;
+    if (rv.n > 1) {
+      botSh.forEach((q, i) => { s += sheave(rv.sx(q.j), yLow0, (vel[q.j] - 1) * A.D / R, 'sheave-l' + i) + ropeArc(rv.sx(q.j), yLow0, false); });
+      if (!rv.deadTop) s += deadEnd(rv.lane(0), yLow0 - R - PM, true);
+      s += blockFront(bL, bR, yLow0, false, !rv.deadTop ? rv.lane(0) : null);
+      s += `<rect x="${f(bcx - .9 * K)}" y="${f(yLow0 + R + PM + 1.2 * K)}" width="${f(1.8 * K)}" height="${f(1.4 * K)}" fill="#6e7882" stroke="#23282c" stroke-width="1"/>`;
+    }
+    s += '</g>';
+    if (rv.n > 1) s += `<g transform="${tf(pose.hook)}">` + KIT.hookProfile(bcx, hookSad, HK_L, { id: 'hook' }) + '</g>';
+    s += `<g id="upper-block-g" transform="${tf(PT)}">` + topHook(X_A, Y_USAD, 'top-hook');
+    topSh.forEach((q, i) => { s += sheave(rv.sx(q.j), Y_US, vel[q.j] * A.D / R, 'sheave-u' + i) + ropeArc(rv.sx(q.j), Y_US, true); });
+    if (rv.deadTop && rv.n > 1 && !(F.on && F.t > THK)) s += deadEnd(rv.lane(0), Y_UB, false);   // the eye flops out of sight once the block falls
+    s += blockFront(tL, tR, Y_US, true, rv.deadTop && rv.n > 1 ? rv.lane(0) : null) + '</g>';
+    if (lm) {
+      s += topHook(leadBlockX, Y_USAD, 'lead-hook');
+      s += sheave(leadBlockX, Y_US, vel[rv.m] * A.D / R, 'sheave-lead') + ropeArc(leadBlockX, Y_US, true) + blockFront(leadBlockX, leadBlockX, Y_US, true, null);
+    }
+
+    // ---- the hand line: from the last sheave down through your hands to the coil on the floor
+    if (!F.on) {
+      const handTop = Y_US;
+      let P = [[handX, yGrip], [handX, handTop]];
+      if (reeve < 1) P = [[handX, handTop + (yGrip - handTop) * reeve], [handX, handTop]];
+      s += `<g id="lead-line">${KIT.wireRope(P, ROPE_D, -rv.n * A.D)}${reeve >= 1 ? tail(handX, yGrip, c.travel * riseUnitPx(), rv.n * A.D) : ''}</g>`;
+    } else {
+      const from = lm ? [handX, Y_US] : xf(PT, [handX, Y_US]);
+      s += ropeBetween(from, [handX + 30, FLOOR - 8], Math.max(0, FLOOR - Y_US), 0, 'lead-line');
+      s += tail(handX, FLOOR - 9, c.travel * riseUnitPx(), 0).replace(/<g[^>]*>/, '');
+    }
+    s += '</g>';                                           // end of anchor-src (the whole rig: the inset magnifies it)
+
+    // ---- visual maths, labels, inset, cards, failure
+    if (!F.on) s += overlays(c, rv, { yU: Y_US, yLow: yLow0, handX, yGrip, leadBlockX, tL, tR });
+    if (S.inset) {
+      const src = F.on ? xf(PC, [X_A, Y_PIN - 3 * K]) : [X_A, Y_PIN - 3 * K];
+      s += KIT.detailInset('anchor-src', src, 3, 215, (!F.on && yLow0 > 200 && yLow0 < 450) ? 650 : 345, 85, '', F.on ? 'CLAMP ×3 · jaws spread' : 'ANCHOR ×3 · beam clamp', 'anchor-inset');
+    }
+    if (!F.on) s += sceneLabels(c, rv, { yLow: yLow0, tL, tR, bL });
+    if (S.cards && S.cards !== 'none' && !F.on) s += cards(c);
+    if (F.on) s += failOverlay(c, rv, pose, side, bcx);
+    return s;
+  }
+
+  function loadStack(cx, hookSad, loadTop, side, eyeOnly) {
+    let s = '';
+    if (eyeOnly) {                                       // one part: the rope's own thimble eye carries the shackle
+      const x = cx, ey = hookSad;
+      s += KIT.roundBar(KIT.catmull([[x, ey - 6.5 * K], [x - 1.4 * K, ey - 3.6 * K], [x - 1.2 * K, ey - 1 * K], [x, ey], [x + 1.2 * K, ey - 1 * K], [x + 1.4 * K, ey - 3.6 * K], [x, ey - 6.5 * K]], 6), ROPE_D * .9, '#b9c1c7', C.ROPE_D, '#eef1f3');
+      s += `<rect x="${f(x - 1.2 * K)}" y="${f(ey - 9 * K)}" width="${f(2.4 * K)}" height="${f(2.6 * K)}" rx="2" fill="#a3abb1" stroke="${C.STEEL_D}" stroke-width="1.2"/>`;
+    }
+    const sh = KIT.shackleFace(cx, loadTop - LUG_H, K, true, SHK);
+    return s + `<g id="shackle">${sh.back}</g>` + testWeight(cx, loadTop, 'load-box') + `<g>${sh.front}</g>`;
+  }
+
+  /* material speed of the rope in each lane, as a multiple of the load speed (upward +). Fixed sheave: the speed carries
+     over with its sign flipped; moving sheave (moving at 1): u(next) = 2 - u. */
+  function laneSpeeds(rv) {
+    const u = [];
+    u[0] = rv.deadTop ? 0 : 1;
+    if (rv.n === 1) u[0] = 1;
+    for (let j = 0; j < rv.m; j++) u[j + 1] = rv.sh[j].top ? -u[j] : 2 - u[j];
+    if (rv.lm) u[rv.m + 1] = -u[rv.m];
+    return u;
+  }
+
+  function overlays(c, rv, g) {
+    let s = '';
+    const W = c.W;
+    const gap = (g.yLow - R - PM) - (Y_UB), crowded = gap < 150;   // blocks close together: one row of tags, no numbers
+    if (S.count && !crowded) {                            // part numbers on every part that holds the moving block
+      rv.supporting.forEach((l, i) => {
+        const x = rv.lane(l), y = rv.n > 1 ? g.yLow - R - PM - 30 : g.yLow - 120;
+        const cm = KIT.PH.v > 1 ? 1.65 : 1;            // phone: bigger count bubbles
+        s += `<g id="count-${i + 1}"><circle cx="${f(x)}" cy="${f(y)}" r="${f(14 * cm)}" fill="${C.ACC}" stroke="#1F1D1A" stroke-width="2"/><text x="${f(x)}" y="${f(y + 6 * cm)}" text-anchor="middle" class="pts" style="fill:#1F1D1A;font-weight:900;font-size:${f(16 * cm)}px">${i + 1}</text></g>`;
+      });
+    }
+    if (S.tags) {                                         // tension on each part (two staggered rows)
+      const ymid = (g.yU + R + PM + g.yLow - R - PM) / 2 - (S.count && !crowded ? 14 : 0), T = c.partT;
+      rv.supporting.forEach((l, i) => {
+        const j = c.lm ? rv.n - 1 - i : rv.n - i, t = c.lm ? T[j] : T[j - 1];
+        s += KIT.pill(rv.lane(l), crowded ? (Y_UB + g.yLow - R - PM) / 2 : ymid + (l % 2 ? 20 : -20), nf(Math.round(t)), C.TEXT, { id: 'tag-' + i, fs: crowded && KIT.PH.v === 1 ? 13 : 15 });
+      });
+    }
+    if (c.friction !== 'ideal' && g.yLow - g.yU > 200) {  // friction badges between each sheave's own two parts
+      const txt = c.friction === 'rule10' ? '+10 %' : (Math.round(c.e * 1000) / 10) + ' %';
+      rv.sh.forEach((q, i) => {
+        const y = q.top ? Y_UB + 20 : g.yLow - R - PM - (S.count ? 58 : 20);
+        s += KIT.pill(rv.sx(q.j), y, txt, COL.fr, { fs: KIT.PH.v > 1 ? 14.5 : 13, id: 'fric-' + i });
+      });
+    }
+    const L = clamp(130 * c.P / W, 18, 190);
+    s += KIT.forceArrow(g.handX + 18, g.yGrip, g.handX + 18, g.yGrip + L, COL.P, 6, 'pull-arrow');
+    s += `<circle id="grip" cx="${f(g.handX)}" cy="${f(g.yGrip)}" r="15" fill="none" stroke="${C.ACC}" stroke-width="3"${CAPTURE ? ' opacity="0"' : ''}/>`;
+    s += KIT.pill(g.handX + 14, g.yGrip - 30, 'Pull ' + wt(c.P), COL.P, { id: 'pull-tag', fs: 18, anchor: 'start' });
+    const col = S.fail ? levelCol(c.level) : C.TEXT;
+    s += KIT.pill(c.lm ? X_A - 7 * K : X_A + 7 * K, (Y_BB + Y_UT) / 2 + 2, 'Anchor ' + wt(c.anchor), col, { id: 'anchor-tag', fs: 16, anchor: c.lm ? 'end' : 'start' });
+    if (c.lm) s += KIT.pill(g.handX + 16, Y_US, 'Lead block anchor ' + wt(c.leadBlock) + ' (2P)', C.TEXT, { id: 'lead-anchor-tag', fs: 16, anchor: 'start' });
+    return s;
+  }
+
+  function sceneLabels(c, rv, g) {
+    if (!S.labels) return '';
+    const lx = Math.min(g.tL, g.bL) - R - PM - 24;
+    let s = KIT.label(lx, Y_US + 9, 'Top block · fixed', [g.tL - R - PM * .5, Y_US], { anchor: 'end' });
+    if (rv.n > 1) s += KIT.label(lx, g.yLow + 9, 'Bottom block · moving', [g.bL - R - PM * .5, g.yLow], { anchor: 'end' });
+    s += `<text class="lm halo" x="${f(lx)}" y="${f(Y_US + 36)}" text-anchor="end" style="font-size:17px">front plate cut away · sheaves spread for counting</text>`;
+    return s;
+  }
+
+  /* ---------------------------------------------------------------- the maths cards (right side of the stage) */
+  const CX = 1110, CW = 460;
+  function card(id, y, h, title) {
+    return `<g id="${id}"><rect x="${CX}" y="${y}" width="${CW}" height="${h}" rx="14" fill="#1c1a17" stroke="#4a4640" stroke-width="1.5" opacity=".96"/>` +
+      `<text x="${CX + 18}" y="${y + 28}" class="pts" style="fill:${C.MUTED};letter-spacing:.1em;font-size:14px">${title}</text>`;
+  }
+  function cards(c) {
+    let s = '';
+    const want = S.cards === 'all' ? ['anchor', 'force', 'dist', 'work'] : String(S.cards).split(',');
+    let y = Y_BB + 14;
+    const W = c.W, x0 = CX + 20, w = CW - 40;
+    if (want.includes('anchor')) {
+      const h = 150, sc = w / Math.max(c.W + c.P, c.anchorWll, 1), col = S.fail ? levelCol(c.level) : C.TEXT;
+      s += card('vm-anchor', y, h, 'ANCHOR · ' + (c.lm ? 'W − P (the lead helps hold the block)' : 'W + P (you pull down on it too)'));
+      if (!c.lm) s += `<rect x="${x0}" y="${y + 44}" width="${f(c.W * sc)}" height="26" fill="${COL.W}" rx="3"/><rect x="${f(x0 + c.W * sc)}" y="${y + 44}" width="${f(c.P * sc)}" height="26" fill="${COL.P}" rx="3"/>`;
+      else s += `<rect x="${x0}" y="${y + 44}" width="${f((c.W - c.P) * sc)}" height="26" fill="${COL.W}" rx="3"/><rect x="${f(x0 + (c.W - c.P) * sc)}" y="${y + 44}" width="${f(c.P * sc)}" height="26" fill="none" stroke="${COL.P}" stroke-width="2" stroke-dasharray="5 4" rx="3"/>`;
+      s += `<line x1="${f(x0 + c.anchorWll * sc)}" y1="${y + 36}" x2="${f(x0 + c.anchorWll * sc)}" y2="${y + 80}" stroke="${C.WARN}" stroke-width="3"/>`;
+      s += `<text x="${f(Math.min(x0 + c.anchorWll * sc, CX + CW - 20))}" y="${y + 98}" text-anchor="end" class="pts" style="fill:${C.WARN};font-size:14px">rated ${wt(c.anchorWll)}</text>`;
+      s += `<text x="${x0}" y="${y + 128}" class="pts" style="fill:${col}">${wt(c.anchor)} = ${nf(c.util * 100)} % of rating</text>`;
+      s += '</g>'; y += h + 10;
+    }
+    if (want.includes('force')) {
+      const h = 160, sc = w / Math.max(c.n * c.P, W);
+      s += card('vm-force', y, h, 'FORCE · ' + c.n + ' × P = W' + (c.friction !== 'ideal' ? ' + friction' : ''));
+      s += `<rect x="${x0}" y="${y + 44}" width="${f(W * sc)}" height="26" fill="${COL.W}" rx="3"/><text x="${x0 + 8}" y="${y + 63}" class="pts" style="fill:#1F1D1A">W ${wt(W)}</text>`;
+      for (let i = 0; i < c.n; i++) s += `<rect x="${f(x0 + i * c.P * sc)}" y="${y + 82}" width="${f(c.P * sc - 2)}" height="26" fill="${COL.P}" rx="3" opacity="${.75 + .25 * (i % 2)}"/>`;
+      if (c.fricForce > 0.5) s += `<rect x="${f(x0 + W * sc)}" y="${y + 78}" width="${f(c.fricForce * sc)}" height="34" fill="none" stroke="${COL.fr}" stroke-width="3" rx="3"/>` +
+        `<text x="${f(Math.min(x0 + W * sc + 6, CX + CW - 150))}" y="${y + 134}" class="pts" style="fill:${COL.fr}">friction ${wt(c.fricForce)}</text>`;
+      s += `<text x="${x0}" y="${y + 134}" class="pts" style="fill:${COL.P}"><tspan style="fill:${COL.n}">${c.n}</tspan> × ${wt(c.P)} = ${wt(c.n * c.P)}</text>`;
+      s += '</g>'; y += h + 10;
+    }
+    if (want.includes('dist')) {
+      const h = 150, maxT = Math.max(c.VR * riseMax(), 1e-6), sc = w / maxT;
+      s += card('vm-dist', y, h, 'DISTANCE · lead travel = ' + c.n + ' × rise');
+      s += `<g id="vm-rise"><rect x="${x0}" y="${y + 46}" width="${f(w)}" height="20" fill="#2a2723" rx="3"/><rect x="${x0}" y="${y + 46}" width="${f(c.rise * sc)}" height="20" fill="${COL.dist}" rx="3"/>` +
+        `<text x="${x0}" y="${y + 88}" class="pts" style="fill:${COL.dist}">Load rise ${ln(c.rise, 2)}</text></g>`;
+      s += `<g id="vm-lead"><rect x="${x0}" y="${y + 100}" width="${f(w)}" height="20" fill="#2a2723" rx="3"/><rect x="${x0}" y="${y + 100}" width="${f(c.travel * sc)}" height="20" fill="${COL.P}" rx="3"/>`;
+      for (let i = 1; i < c.n && c.rise > 0; i++) s += `<line x1="${f(x0 + i * c.rise * sc)}" y1="${y + 98}" x2="${f(x0 + i * c.rise * sc)}" y2="${y + 122}" stroke="#1F1D1A" stroke-width="2"/>`;
+      s += `<text x="${x0}" y="${y + 142}" class="pts" style="fill:${COL.P}">Lead line ${ln(c.travel, 2)} = <tspan style="fill:${COL.n}">${c.n}</tspan> × ${ln(c.rise, 2)}</text></g>`;
+      s += '</g>'; y += h + 10;
+    }
+    if (want.includes('work')) {
+      const h = 160, mx = Math.max(c.workIn, c.workOut, 1e-9), sc = w / mx, wu2 = imp() ? ' ft·lb' : ' J';
+      s += card('vm-work', y, h, 'WORK · in = out + friction');
+      s += `<g id="vm-in"><rect x="${x0}" y="${y + 46}" width="${f(Math.max(0, c.workIn * sc))}" height="22" fill="none" stroke="${COL.P}" stroke-width="2.5" rx="3"/>` +
+        `<text x="${x0}" y="${y + 90}" class="pts" style="fill:${COL.P}">In: ${wt(c.P)} × ${ln(c.travel, 2)} = ${nf(Math.round(c.workIn))}${wu2}</text></g>`;
+      s += `<g id="vm-out"><rect x="${x0}" y="${y + 104}" width="${f(c.workOut * sc)}" height="22" fill="${COL.W}" rx="3"/>` +
+        (c.lost > 1 ? `<rect x="${f(x0 + c.workOut * sc)}" y="${y + 104}" width="${f(c.lost * sc)}" height="22" fill="${COL.fr}" rx="3"/>` : '') +
+        `<text x="${x0}" y="${y + 148}" class="pts" style="fill:${COL.W}">Out: ${wt(c.W)} × ${ln(c.rise, 2)} = ${nf(Math.round(c.workOut))}${wu2}${c.lost > 1 ? `<tspan style="fill:${COL.fr}">  lost ${nf(Math.round(c.lost))}</tspan>` : ''}</text></g>`;
+      s += '</g>';
+    }
+    return s;
+  }
+
+  // the live formula, colour-matched to the drawing (HTML, under the stage)
+  function formulaHtml(c) {
+    const sp = (col, t) => `<span style="color:${col}">${t}</span>`;
+    const P = sp(COL.P, 'P'), Wt = sp(COL.W, nf(c.W)), nT = sp(COL.n, c.n);
+    if (c.friction === 'ideal') return `${P} = W ÷ n = ${Wt} ÷ ${nT} = ${sp(COL.P, wt(c.P))}`;
+    if (c.friction === 'rule10') return `${P} = W × (1 + 0.10 × ${sp(COL.fr, c.Sh)} sheaves) ÷ n = ${Wt} × ${sp(COL.fr, nf(1 + .1 * c.Sh, 1))} ÷ ${nT} = ${sp(COL.P, wt(c.P))}`;
+    return `${P} = W ÷ ratio = ${Wt} ÷ ${sp(COL.fr, nf(c.ratio, 2))} (maker's table, ${FRIC[c.friction].toLowerCase()}) = ${sp(COL.P, wt(c.P))}`;
+  }
+
+  /* ===================================================================================== FAILURE
+     The anchor (beam clamp) breaks when its load is greater than its WLL × ANCHOR_DF. Every pose below is a pure
+     function of the failure clock (deterministic frames), with g = 386 in/s² on the drawing scale:
+       0 - THK ms   the jaws spread, the rig shudders.
+       then         everything falls freely together (½ g t²) until the load lands on its cribbing.
+                    The bottom block keeps falling until it lies on top of the load (hook folded beside the shackle).
+                    The top block keeps falling until it hits the bottom block, then tips off and lands flat on the
+                    floor beside the load; the clamp, still on its hook, follows it down and lands on its side with
+                    its jaws open. Ropes go slack between their real ends. Dust where things land; the clamp rocks
+                    to a stop.                                                                                    */
+  const GPX = 386.1 * K / 1e6;                            // px per ms²
+  const SET = 650;                                        // ms to tip off and settle once a part lands
+  function failPose(rv, g) {
+    const P = { top: { ...ID }, bot: { ...ID }, load: { ...ID }, clamp: { ...ID }, hook: { ...ID }, spread: 0, shake: 0, land: {} };
+    if (!F.on) return P;
+    P.spread = clamp(F.t / THK, 0, 1);
+    if (F.t < THK) {                                       // shudder while the jaws open
+      const sh = Math.sin(F.t / 16) * 2.4 * P.spread;
+      for (const k of ['top', 'bot', 'load', 'clamp', 'hook']) P[k].dx = sh;
+      return P;
+    }
+    const t = F.t - THK, d = .5 * GPX * t * t, fallT = h => Math.sqrt(2 * Math.max(0, h) / GPX);
+    const side = g.side, restTop = FLOOR - CRIB - side, loadTop = g.yLow0 + HOOKDROP + SHK_DROP + LUG_H;
+    // load
+    const hL = Math.max(0, restTop - loadTop);
+    P.load.dy = Math.min(d, hL); P.land.load = fallT(hL);
+    // bottom block: comes down onto the load top; its hook (still in the shackle) folds over sideways
+    const bBottom = g.yLow0 + R + PM, hookSad = g.yLow0 + HOOKDROP;
+    const hB = Math.max(hL, restTop - 3 - bBottom), tb = fallT(hB);
+    P.bot.dy = Math.min(d, hB); P.bot.cx = (g.bL + g.bR) / 2; P.bot.cy = g.yLow0;
+    P.hook = { dx: 0, dy: Math.min(d, hL), r: 0, cx: g.bcx, cy: hookSad };
+    if (t > P.land.load) { const k = ease(clamp((t - P.land.load) / SET, 0, 1)); P.hook.r = 78 * k; }
+    if (t > tb) { const k = ease(clamp((t - tb) / SET, 0, 1)); P.bot.r = -6 * k; P.bot.dx = 8.62 * HK_L * .8 * k; }
+    P.land.bot = tb;
+    // top block: falls until it meets the bottom block, then tips off to the floor on the lead side
+    const contactDrop = Math.max(0, (restTop - 3 - 2 * (R + PM) - 4) - Y_UB);
+    const tc = fallT(contactDrop);
+    const tw = (g.tR - g.tL) + 2 * (R + PM), th = 2 * (R + PM);
+    P.top.cx = (g.tL + g.tR) / 2; P.top.cy = Y_US;
+    const finalDx = (g.bcx + side / 2 + tw / 2 + 24) - P.top.cx, finalDy = (FLOOR - th / 2 - 2) - Y_US;
+    if (t <= tc) P.top.dy = Math.min(d, contactDrop);
+    else {
+      const k = clamp((t - tc) / (SET * 1.3), 0, 1), e2 = ease(k);
+      P.top.dx = finalDx * e2; P.top.dy = contactDrop + (finalDy - contactDrop) * (k * k);
+      P.top.r = 28 * Math.sin(Math.PI * k) * (1 - k * .3) + 4 * e2;
+    }
+    P.land.top = tc + SET * 1.3;
+    // clamp: stays on the top hook while falling, then drops off beside the top block, jaws open, and rocks to rest
+    if (t <= tc) { P.clamp = { ...P.top }; }
+    else {
+      const k = clamp((t - tc) / (SET * 1.6), 0, 1), e2 = ease(k);
+      const fx = (g.bcx + side / 2 + tw + 60) - X_A, fy = (FLOOR - 4 * K) - Y_PIN;
+      P.clamp.dx = (P.top.dx) * (1 - e2) + fx * e2; P.clamp.dy = contactDrop * (1 - e2) + fy * e2;
+      P.clamp.cx = X_A; P.clamp.cy = Y_PIN - 3 * K;
+      const after = Math.max(0, t - tc - SET * 1.6);
+      P.clamp.r = 95 * e2 + (after > 0 ? 9 * Math.exp(-after / 900) * Math.sin(after / 140) : 0);
+    }
+    P.land.clamp = tc + SET * 1.6;
+    return P;
+  }
+  function dustPuff(cx, w, dt, seed) {
+    if (dt < 0 || dt > 2600) return '';
+    const k = dt / 2600; let s = '';
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 9) * Math.PI, r = 18 + k * (70 + 12 * ((i + seed) % 3));
+      s += `<circle cx="${f(cx + Math.cos(a) * (w / 2 + r * .9) * (i % 2 ? 1 : -1))}" cy="${f(FLOOR - 8 - Math.sin(a) * r * .4 - k * 14)}" r="${f(9 + k * 26)}" fill="#8a8178" opacity="${f((1 - k) * .42)}"/>`;
+    }
+    return s;
+  }
+  function failOverlay(c, rv, P, side, bcx) {
+    const t = F.t - THK;
+    let s = '';
+    if (t > 0) {
+      s += dustPuff(bcx, side, t - P.land.load, 0);
+      s += dustPuff(bcx + side / 2 + 120, 120, t - P.land.top, 1);
+    }
+    s += `<g id="fail-card"><rect x="${CX}" y="${Y_BB + 14}" width="${CW}" height="210" rx="14" fill="#2a1312" stroke="${C.BAD}" stroke-width="3"/>` +
+      `<text x="${CX + 20}" y="${Y_BB + 48}" class="pts" style="fill:${C.BAD};letter-spacing:.06em;font-size:15px">SIMULATION ONLY · NEVER DO THIS ON THE JOB</text>` +
+      `<text id="fail-big" x="${CX + 20}" y="${Y_BB + 94}" class="pt" style="fill:#fff;font-size:30px">${nf(F.ratio, 1)} × the clamp rating</text>`;
+    const words = F.caption.split(' '); let line = '', yy = Y_BB + 130;
+    for (const w of words) { if ((line + ' ' + w).length > 44) { s += `<text x="${CX + 20}" y="${yy}" class="pts" style="fill:${C.TEXT}">${line.trim()}</text>`; yy += 24; line = ''; } line += ' ' + w; }
+    return s + `<text x="${CX + 20}" y="${yy}" class="pts" style="fill:${C.TEXT}">${line.trim()}</text></g>`;
+  }
+  function failCaption(c) {
+    return `Anchor load ${wt(c.anchor)} (${c.lm ? 'W − P' : 'W + P'}) on a clamp rated ${wt(c.anchorWll)}: the jaws spread, the clamp pulls off the beam and the load drops.`;
+  }
+  function updateFail(c, ms) {
+    if (F.on) { F.t += ms; return; }
+    if (S.fail && isFinite(c.breakAt) && c.anchor > c.breakAt) {
+      F = { on: true, t: 0, ratio: c.anchor / c.anchorWll, caption: failCaption(c), load: c.anchor };
+      tweens = [];                                         // the numbers stop where it broke
+    }
+  }
+  function failInfo() { return F.on ? { on: true, kind: 'anchor', t: F.t, parted: F.t >= THK, caption: F.caption, load: F.load, ratio: F.ratio } : { on: false }; }
+
+  function phoneCss() { return '.lb,.ld,.lm{display:none} #anchor-inset,#vm-anchor,#vm-force,#vm-dist,#vm-work{display:none} #fail-card{transform:translate(-560px,420px) scale(1.5)}'; }
+
+  /* ===================================================================================== CLOCK */
+  function step(ms) {
+    T += ms;
+    tweens.forEach(t => { t.t = Math.min(t.dur, t.t + ms); if (t.t >= 0) S[t.key] = t.from + (t.to - t.from) * ease(clamp(t.t / t.dur, 0, 1)); });
+    tweens = tweens.filter(t => t.t < t.dur);
+    S.rise = clamp(S.rise, 0, riseMax());
+    const c = calc();
+    updateFail(c, ms);
+    const rp = risePx(), key = S.parts + S.lead + S.units;
+    if (A.lastRisePx != null && A.key === key) A.D += rp - A.lastRisePx;
+    A.lastRisePx = rp; A.key = key;
+    if (A.reeveT < 1) A.reeveT = Math.min(1, A.reeveT + ms / 700);
+    return c;
+  }
+  let lastC = null;
+  function frame(ms) {
+    const c = step(ms); lastC = c;
+    if (svgEl) svgEl.innerHTML = draw(c);
+    if (opts.onFrame) opts.onFrame(c, getState());
+    renderCallouts();
+    callouts.forEach(co => co.age += ms);
+    return c;
+  }
+
+  /* ===================================================================================== API */
+  function set(p, dur = 0) {
+    p = { ...p };
+    if ('blockWll' in p) { p.anchorWll = p.blockWll; delete p.blockWll; }
+    if (p.units && p.units !== S.units) {
+      const toMet = p.units === 'met', fw = toMet ? LB_TO_KG : 1 / LB_TO_KG, fl = toMet ? FT_TO_M : 1 / FT_TO_M;
+      tweens = tweens.filter(t => !['load', 'rise', 'anchorWll'].includes(t.key));
+      if (!('load' in p)) S.load = Math.round(S.load * fw);
+      if (!('rise' in p)) S.rise *= fl;
+      if (!('anchorWll' in p)) S.anchorWll = Math.round(S.anchorWll * fw);
+      S.units = p.units; A.lastRisePx = null;
+    }
+    delete p.units;
+    const snap = p.snap; delete p.snap;
+    const delay = p.delay || 0; delete p.delay;
+    if ('parts' in p) p.parts = clamp(Math.round(p.parts), 1, 8);
+    if ('travel' in p) { p.rise = p.travel / Math.max(1, ('parts' in p ? p.parts : S.parts)); delete p.travel; }
+    const oldN = S.parts, oldLead = S.lead;
+    for (const [k, v] of Object.entries(p)) {
+      tweens = tweens.filter(t => t.key !== k);
+      if (NUMERIC.includes(k) && (dur > 0 || delay > 0)) tweens.push({ key: k, from: S[k], to: v, t: -delay, dur: Math.max(1, dur) });
+      else S[k] = v;
+    }
+    if (S.parts < 2 && S.lead === 'moving') S.lead = 'fixed';
+    S.rise = clamp(S.rise, 0, riseMax());
+    if ((S.parts !== oldN || S.lead !== oldLead) && !snap) { A.reeveT = 0; }
+    if (snap) { A.D = 0; A.lastRisePx = null; A.reeveT = 1; }
+    if (snap || p.fail === false || 'parts' in p || 'lead' in p) F = { on: false, t: 0 };
+    if (!CAPTURE) frame(0);
+  }
+  function callout(target, text, o = {}) { callouts = callouts.filter(c => c.target !== target); callouts.push({ target, text, pos: o && o.pos, age: 0 }); if (!CAPTURE) frame(0); }
+  function clear() { callouts = []; if (!CAPTURE) frame(0); }
+  let coLayer = null;
+  function renderCallouts() {
+    if (!coLayer) return;
+    coLayer.innerHTML = '';
+    callouts.forEach(co => {
+      const el = document.getElementById(co.target);
+      if (!el) return;
+      const r = el.getBoundingClientRect(), lr = coLayer.getBoundingClientRect();
+      const ring = document.createElement('div');
+      ring.className = 'co-ring';
+      Object.assign(ring.style, { left: (r.left - lr.left - 6) + 'px', top: (r.top - lr.top - 6) + 'px', width: (r.width + 12) + 'px', height: (r.height + 12) + 'px' });
+      coLayer.appendChild(ring);
+      if (!co.text) return;
+      const lb = document.createElement('div'); lb.className = 'co-label'; lb.textContent = co.text; coLayer.appendChild(lb);
+      const lw = lb.offsetWidth, lh = lb.offsetHeight, pad = 14, vw = lr.width, vh = lr.height, a = clamp(co.age / 250, 0, 1);
+      lb.style.opacity = 1;                               // full strength at once: a fade could be caught half-way in a video frame
+      let x, y; const cx = r.left - lr.left, cy = r.top - lr.top;
+      if (co.pos === 'left') { x = cx - lw - pad - 10; y = cy + r.height / 2 - lh / 2; }
+      else if (co.pos === 'top') { x = cx + r.width / 2 - lw / 2; y = cy - lh - pad - 10; }
+      else if (co.pos === 'bottom') { x = cx + r.width / 2 - lw / 2; y = cy + r.height + pad + 10; }
+      else { x = cx + r.width + pad + 10; y = cy + r.height / 2 - lh / 2; }
+      lb.style.left = clamp(x, 8, vw - lw - 8) + 'px'; lb.style.top = clamp(y, 8, vh - lh - 8) + 'px';
+    });
+  }
+
+  const LISTEN = [], LOCKED = new Set();
+  function getState() {
+    const c = lastC || calc(), fi = failInfo();
+    const out = { P: c.P, Pideal: c.Pideal, MA: c.MA, VR: c.VR, MAact: c.MAact, eff: c.eff, rise: c.rise, travel: c.travel, workIn: c.workIn,
+      workOut: c.workOut, lost: c.lost, kN: c.kN, n: c.n, S: c.Sh, share: c.W / c.n, anchor: c.anchor, leadBlock: c.leadBlock,
+      beamTotal: c.beamTotal, util: c.util, breakAt: c.breakAt, level: c.level, fricForce: c.fricForce, partT: c.partT,
+      riseMax: riseMax(), fail: !!fi.on, failure: fi, upper: c.anchor, lower: c.W, blockUtil: c.util };
+    return { ...S, mode: 'tackle', out };
+  }
+  const userChanged = () => { const st = getState(); LISTEN.forEach(fn => { try { fn(st); } catch (e) { console.error(e); } }); };
+
+  /* drag the hand line: the rope moves with your hand; the load rises 1/n as far */
+  function bindDrag(svg) {
+    let drag = null;
+    const pt = e => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+    svg.addEventListener('pointerdown', e => {
+      if (LOCKED.has('c-haul') || F.on) return;
+      const q = pt(e), rv = reeving(S.parts, S.lead), hx = rv.lm ? rv.lane(rv.m + 1) : rv.lane(rv.m);
+      if (Math.abs(q.x - hx) < 34 && q.y > 300 && q.y < FLOOR) { drag = { y: q.y, rise: S.rise }; svg.setPointerCapture(e.pointerId); e.preventDefault(); }
+      // tap the ghost sheave to reeve one more part
+      if (!drag && !LOCKED.has('c-parts')) { const g = e.target.closest && e.target.closest('#reeve-next'); if (g) { set({ parts: S.parts + 1 }); userChanged(); } }
+    });
+    svg.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const q = pt(e), dy = q.y - drag.y;                 // px of rope through your hands
+      set({ rise: clamp(drag.rise + dy / S.parts / riseUnitPx(), 0, riseMax()) });
+    });
+    const end = () => { if (drag) { drag = null; userChanged(); } };
+    svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  }
+
+  function mount(o) {
+    opts = o || {};
+    svgEl = o.svg; coLayer = o.callouts || null;
+    if (o.state) Object.assign(S, o.state);
+    if (!CAPTURE) bindDrag(svgEl);
+    frame(0);
+    if (o.external) { ready = true; return; }      // lesson page shell: it runs the clock and owns window.sim
+    if (!CAPTURE) {
+      let last = performance.now();
+      const loop = ts => { frame(Math.min(100, ts - last)); last = ts; requestAnimationFrame(loop); };
+      requestAnimationFrame(loop);
+    }
+    ready = true;
+    window.sim = {
+      set, callout, clear, advance: ms => { frame(ms); }, isIdle: () => !CAPTURE && !tweens.length && !(F.on && F.t < 7000) && A.reeveT >= 1 && callouts.every(co => co.age >= 300),   // a callout fading in is motion (the renderer reuses idle frames)
+      calc: () => calc(), get: getState, failure: failInfo, ready: true,
+      onChange: fn => { LISTEN.push(fn); return () => { const i = LISTEN.indexOf(fn); if (i >= 0) LISTEN.splice(i, 1); }; },
+      lock: ids => { (ids === 'all' ? (opts.controls ? opts.controls() : []) : ids).forEach(i => LOCKED.add(i.startsWith('c-') ? i : 'c-' + i)); opts.onLock && opts.onLock(LOCKED); },
+      unlock: ids => { if (ids === 'all' || !ids) LOCKED.clear(); else ids.forEach(i => LOCKED.delete(i.startsWith('c-') ? i : 'c-' + i)); opts.onLock && opts.onLock(LOCKED); },
+      controls: () => opts.controls ? opts.controls() : [],
+      view: { K, FLOOR, R, LANE, X_A, Y_PIN, Y_US, reeving: () => reeving(S.parts, S.lead) },
+      userChanged
+    };
+  }
+
+  return { mount, frame, failInfo, isBusy: () => !!tweens.length || (F.on && F.t < 7000) || A.reeveT < 1, calc, set, S, CAPTURE, formulaHtml, CROSBY, ANCHOR_DF, riseMax, FRIC, COL, wt, nf, ln, LOCKED, userChanged, getState, reeving };
+})();
+</script>
+<script>/* Free simulator page glue: controls -> TACKLE.set, readouts from calc(). The lesson pages use the shared lesson
+   shell instead; they mount the same TACKLE scene and the same control ids. */
+(() => {
+  const $ = id => document.getElementById(id);
+  const T = TACKLE, CAP = T.CAPTURE;
+  if (CAP) document.body.classList.add('capture');
+  const svg = $('scene');
+  const pcVB = svg.getAttribute('viewBox'), phVB = svg.dataset.phoneViewbox;
+  // phone: crop to the rig (left part to the pull tag), full height, so the drawing text stays >= 11 px
+  const fitVB = () => {
+    if (innerWidth >= 700) { svg.setAttribute('viewBox', pcVB); return; }
+    const rv = T.reeving(T.S.parts, T.S.lead), hand = rv.lm ? rv.lane(rv.m + 1) : rv.lane(rv.m);
+    let x0 = rv.lane(0) - 60, x1 = hand + 250, w = Math.max(560, x1 - x0);
+    x0 = (x0 + x1) / 2 - w / 2;
+    svg.setAttribute('viewBox', `${Math.round(x0)} 0 ${Math.round(w)} 880`);
+  };
+  fitVB(); addEventListener('resize', fitVB);
+  const DEF = { parts: 4, lead: 'fixed', friction: 'rule10', load: 4000, rise: 0, units: 'imp', anchorWll: 6000, fail: !CAP,
+    tags: true, count: false, cards: 'all', inset: true, labels: true };
+  const CONTROLS = ['c-parts', 'c-lead', 'c-friction', 'c-load', 'c-haul', 'c-units', 'c-anchorWll', 'c-reset'];
+  const segSync = (id, v) => document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+  function readouts(c, st) {
+    $('formula').innerHTML = T.formulaHtml(c);
+    if (innerWidth < 700) fitVB();
+    const S = T.S, imp = S.units === 'imp', u = imp ? 'lb' : 'kg';
+    $('ro-n').textContent = c.n + (c.lm ? ' (lead counts)' : '');
+    $('ro-p').textContent = T.wt(c.P);
+    $('ro-dist').textContent = T.ln(c.travel, 2) + ' / ' + T.ln(c.rise, 2);
+    $('ro-eff').textContent = T.nf(c.eff * 100, 1) + ' %';
+    const a = $('ro-anchor'); a.textContent = T.wt(c.anchor) + ' · ' + T.nf(c.util * 100) + ' %';
+    a.style.color = c.util > 1 ? 'var(--bad)' : c.util > .8 ? 'var(--warn)' : 'var(--ok)';
+    if (CAP) return;
+    $('v-parts').textContent = c.n; $('v-load').textContent = T.wt(S.load); $('v-anchor').textContent = T.wt(S.anchorWll);
+    segSync('c-lead', S.lead); segSync('c-friction', S.friction); segSync('c-units', S.units);
+    const l = $('c-load'); l.min = imp ? 500 : 250; l.max = imp ? 40000 : 18000; l.step = imp ? 100 : 50;
+    if (document.activeElement !== l) l.value = S.load;
+    document.querySelectorAll('#c-anchorWll button').forEach((b, i) => { const v = [2000, 4000, 6000, 10000][i] * (imp ? 1 : 0.5); b.dataset.v = v; b.classList.toggle('on', Math.abs(S.anchorWll - v) < 1); });
+    const h = $('c-haul'), rm = T.riseMax();
+    h.max = rm * c.n || 1; h.step = imp ? 0.05 : 0.01;
+    if (document.activeElement !== h) h.value = c.travel;
+    $('v-haul').textContent = T.ln(c.travel, 2) + ' → load up ' + T.ln(c.rise, 2);
+    const st2 = $('status'), f = st.out.failure;
+    if (f.on) { st2.textContent = 'ANCHOR FAILED: NEVER DO THIS ON THE JOB. Press Reset.'; st2.style.borderColor = 'var(--bad)'; st2.style.color = 'var(--bad)'; }
+    else if (c.util > 1) { st2.textContent = 'Anchor over its rating (' + T.nf(c.util * 100) + ' %). It breaks past ' + T.ANCHOR_DF + ' × the rating.'; st2.style.borderColor = 'var(--bad)'; st2.style.color = 'var(--bad)'; }
+    else { st2.textContent = 'Anchor ' + T.nf(c.util * 100) + ' % of its rating. Top block and anchor carry ' + (c.lm ? 'W − P.' : 'W + P.'); st2.style.borderColor = c.util > .8 ? 'var(--warn)' : 'var(--ok)'; st2.style.color = c.util > .8 ? 'var(--warn)' : 'var(--ok)'; }
+    $('c-parts').disabled = c.n >= 8 || T.LOCKED.has('c-parts'); $('c-parts-dn').disabled = c.n <= 1 || T.LOCKED.has('c-parts');
+  }
+  function onLock(L) { CONTROLS.forEach(id => { const e = $(id); if (!e) return; const w = e.closest('.ctl') || e; w.classList.toggle('locked', L.has(id)); }); }
+  T.mount({ svg, callouts: $('co'), state: DEF, onFrame: readouts, controls: () => CONTROLS, onLock });
+  const ch = () => T.userChanged();
+  if (!CAP) {
+    $('c-parts').onclick = () => { if (T.LOCKED.has('c-parts')) return; T.set({ parts: T.S.parts + 1 }); ch(); };
+    $('c-parts-dn').onclick = () => { if (T.LOCKED.has('c-parts')) return; T.set({ parts: T.S.parts - 1 }); ch(); };
+    document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b || T.LOCKED.has(seg.id)) return;
+      const v = b.dataset.v;
+      ({ 'c-lead': () => T.set({ lead: v }), 'c-friction': () => T.set({ friction: v }), 'c-units': () => T.set({ units: v }),
+        'c-anchorWll': () => T.set({ anchorWll: +v }) })[seg.id]?.();
+      ch();
+    }));
+    $('c-load').addEventListener('input', e => { if (!T.LOCKED.has('c-load')) T.set({ load: +e.target.value }); });
+    $('c-load').addEventListener('change', ch);
+    $('c-haul').addEventListener('input', e => { if (!T.LOCKED.has('c-haul')) T.set({ travel: +e.target.value }); });
+    $('c-haul').addEventListener('change', ch);
+    $('c-reset').onclick = () => { T.set({ ...DEF, snap: true }); ch(); };
+  }
+})();
+</script>
+</body></html>
